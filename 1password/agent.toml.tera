@@ -2,6 +2,8 @@
 item = "Development SSH"
 vault = "Development"
 
+{%- if vars.work is defined %}
 [[ssh-keys]]
 item = "Work SSH"
 vault = "Work"
+{%- endif %}

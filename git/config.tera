@@ -1,0 +1,37 @@
+[user]
+    useConfigOnly = true
+
+{% if vars.work is defined -%}
+[includeIf "gitdir:~/Developer/Personal/"]
+    path = personal
+
+[includeIf "gitdir:~/Developer/Work/"]
+    path = work
+{%- else -%}
+[include]
+    path = personal
+{%- endif %}
+
+[init]
+    defaultBranch = main
+
+[push]
+    autoSetupRemote = true
+
+[pull]
+    ff = only
+
+[fetch]
+    prune = true
+
+[gpg]
+    format = ssh
+
+[gpg "ssh"]
+    program = {{ os(linux="/opt/1Password/op-ssh-sign", macos="/Applications/1Password.app/Contents/MacOS/op-ssh-sign") }}
+
+[commit]
+    gpgSign = true
+
+[tag]
+    gpgSign = true

@@ -1,4 +1,5 @@
-[bootstrap.packages]
-"brew-cask:microsoft-outlook" = "latest"
-"brew-cask:microsoft-teams" = "latest"
-"brew-cask:zoom" = "latest"
+[vars]
+work = "true"
+
+[dotfiles]
+"~/.config/git/work" = { source = "git/work.tera", mode = "template", permissions = "0600" }
