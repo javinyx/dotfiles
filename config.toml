@@ -5,11 +5,17 @@ fd = "latest"
 ripgrep = "latest"
 zoxide = "latest"
 
+[bootstrap.dnf.repos]
+ghostty = { copr = "scottames/ghostty" }
+
 [bootstrap.packages]
 "dnf:fish" = { os = "linux" }
+"dnf:ghostty" = { os = "linux" }
 "dnf:1password" = { os = "linux" }
 "dnf:1password-cli" = { os = "linux" }
 "brew:fish" = { os = "macos" }
+"brew-cask:ghostty" = { os = "macos" }
+"brew-cask:zed" = { os = "macos" }
 "brew-cask:1password" = { os = "macos" }
 "brew-cask:1password-cli" = { os = "macos" }
 
@@ -24,9 +30,14 @@ mode = "0644"
 [bootstrap.user]
 login_shell = "fish"
 
+[bootstrap.hooks.final]
+description = "Install Zed on Linux"
+run = 'test "$(uname)" != Linux || test -x ~/.local/bin/zed || curl -fsSL https://zed.dev/install.sh | sh'
+
 [dotfiles]
 "~/.config/fish/config.fish" = { source = "fish/config.fish", mode = "symlink" }
 "~/.config/git/config" = { source = "git/config.tera", mode = "template", permissions = "0600" }
 "~/.config/git/personal" = { source = "git/personal.tera", mode = "template", permissions = "0600" }
 "~/.ssh/config" = { source = "ssh/config.tera", mode = "template", permissions = "0600" }
 "~/.config/1Password/ssh/agent.toml" = { source = "1password/agent.toml.tera", mode = "template", permissions = "0600" }
+"~/.config/zed/settings.json" = { source = "zed/settings.json", mode = "symlink" }

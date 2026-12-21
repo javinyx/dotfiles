@@ -1,0 +1,22 @@
+{
+  "session": {
+    "trust_all_worktrees": true
+  },
+  "base_keymap": "VSCode",
+  "auto_install_extensions": {
+    "fish": true,
+    "git-firefly": true,
+    "ssh-config": true,
+    "tera": true,
+    "toml": true
+  },
+  "file_types": {
+    "Git Config": ["**/git/*.tera", "**/git/config", "**/.git/config"],
+    "SSH Config": ["**/ssh/*.tera"]
+  },
+  "disable_ai": true,
+  "telemetry": {
+    "diagnostics": false,
+    "metrics": false
+  }
+}
