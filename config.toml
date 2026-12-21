@@ -1,5 +1,10 @@
 min_version = "2026.12.14"
 
+[tools]
+fd = "latest"
+ripgrep = "latest"
+zoxide = "latest"
+
 [bootstrap.packages]
 "dnf:fish" = { os = "linux" }
 "dnf:1password" = { os = "linux" }
