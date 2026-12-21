@@ -289,8 +289,7 @@ mise provides the global Node.js 24, Temurin JDK 25, and latest Python 3
 runtimes, and the latest Claude Code and Codex. Project-level `mise.toml` files
 can override these defaults. Claude Code and Codex set `auto_update = true`, so
 an interactive prompt upgrades them in the background at most once every
-`tool_update.check_duration` (24 hours). `self_update.auto` does the same for
-mise itself, checking daily before commands that use the network.
+`tool_update.check_duration` (24 hours).
 
 ## Ghostty
 

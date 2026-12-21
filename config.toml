@@ -248,7 +248,3 @@ exclude = [".config/claude/settings.json", ".config/codex/config.toml", ".config
 "~/.gitconfig" = { mode = "absent" }
 "~/.gitignore_global" = { mode = "absent" }
 "~/.hgignore_global" = { mode = "absent" }
-
-[settings.self_update]
-auto = true
-check_duration = "1d"
