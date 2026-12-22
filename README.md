@@ -33,11 +33,10 @@ GNOME preferences are in `gnome/settings.ini` and macOS ones in
 `config.macos.toml`. `dots apply` applies them again each time, so change
 those files instead of the Settings app for anything they list.
 
-To find a GNOME setting's name, run this and change it in Settings:
+## Claude skills
 
-```sh
-dconf watch /
-```
+Add a skill as `skills/personal/<name>/SKILL.md`, or under `skills/work` to have
+it only on the work device, then run `dots apply`.
 
 ## Git identity
 

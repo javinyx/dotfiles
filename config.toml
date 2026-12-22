@@ -32,6 +32,7 @@ login_shell = "fish"
 
 [dotfiles]
 "~/.local/bin/dots" = { source = "dots", mode = "symlink" }
+"~/.claude/CLAUDE.md" = { source = "agents/AGENTS.md", mode = "symlink" }
 "~/.config/fish/config.fish" = { source = "fish/config.fish", mode = "symlink" }
 "~/.config/fish/functions/fish_prompt.fish" = { source = "fish/functions/fish_prompt.fish", mode = "symlink" }
 "~/.config/ghostty/config.ghostty" = { source = "ghostty/config.tera", mode = "template" }
@@ -40,3 +41,9 @@ login_shell = "fish"
 "~/.ssh/config" = { source = "ssh/config.tera", mode = "template", permissions = "0600" }
 "~/.config/1Password/ssh/agent.toml" = { source = "1password/agent.toml.tera", mode = "template", permissions = "0600" }
 "~/.config/zed/settings.json" = { source = "zed/settings.json", mode = "symlink" }
+
+[dotfile_groups.personal-skills]
+root = "~/.config/mise/skills/personal"
+target = "~/.claude/skills"
+mode = "symlink-each"
+exclude = [".gitkeep"]
