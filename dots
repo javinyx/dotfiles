@@ -69,6 +69,10 @@ fail() {
     exit 1
 }
 
+need_supported_system() {
+    [ "$(uname)" = Darwin ] || [ -e /etc/fedora-release ] || fail "this only works on Fedora and macOS"
+}
+
 need_fedora() {
     [ -e /etc/fedora-release ] || fail "this is only for Fedora"
 }
@@ -244,6 +248,8 @@ secrets_ready() {
 
 # shellcheck disable=SC2046,SC2086
 setup() {
+    need_supported_system
+
     for name in "$@"; do
         contains "$name" $profiles || fail "unknown profile $name, use: dots setup [$(echo $profiles | tr ' ' '|')]"
     done
@@ -332,6 +338,8 @@ sync() {
 }
 
 update() {
+    need_supported_system
+
     if [ "$(uname)" = Darwin ]; then
         step "Updating apps"
         mise bootstrap packages upgrade
