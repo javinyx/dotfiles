@@ -458,6 +458,81 @@ needs_node() {
     case "$1 $(mise registry "$1" 2>/dev/null)" in npm:* | *' npm:'*) ;; *) return 1 ;; esac
 }
 
+data_entries() {
+    {
+        find "$HOME" -mindepth 1 -maxdepth 1 -name '.*'
+        for folder in .config .local/share .local/state .cache \
+            "Library/Application Support" Library/Caches Library/Preferences; do
+            [ ! -d "$HOME/$folder" ] || find "$HOME/$folder" -mindepth 1 -maxdepth 1
+        done
+    } | LC_ALL=C sort
+}
+
+data_named() {
+    data_entries | awk -F / -v name="$(echo "$1" | tr '[:upper:]' '[:lower:]')" '{
+        entry = tolower($NF)
+        sub(/^\./, "", entry)
+        if (entry == name || entry == name "rc" || entry == name "_history" || index(entry, name ".") == 1) print
+    }'
+}
+
+# Homebrew lists the files that each Mac app creates.
+data_of_mac_app() {
+    curl -fsSL "https://formulae.brew.sh/api/cask/$1.json" | python3 -c '
+import glob, json, os, sys
+for artifact in json.loads(sys.stdin.read() or "{}").get("artifacts", []):
+    for zap in artifact.get("zap") or []:
+        for paths in (zap.get("trash", []), zap.get("delete", []), zap.get("rmdir", [])):
+            for path in [paths] if isinstance(paths, str) else paths:
+                if path.startswith("~/"):
+                    print(*glob.glob(os.path.expanduser(path)), sep="\n")
+' | sed '/^$/d' | LC_ALL=C sort -u
+}
+
+managed_paths() {
+    sed -n -e 's/^"~\(\/[^"]*\)" = .*/\1/p' -e 's/^target = "~\(\/[^"]*\)"$/\1/p' "$config"/config*.toml 2>/dev/null
+    printf '%s\n' /.config/mise /.local/share/mise /.local/state/mise /.cache/mise
+}
+
+without_managed() {
+    managed=$(managed_paths)
+    while IFS= read -r path; do
+        if printf '%s\n' "$managed" | awk -v path="${path#"$HOME"}" '
+            BEGIN { path = tolower(path) }
+            { managed = tolower($0) }
+            managed == path || index(managed, path "/") == 1 || index(path, managed "/") == 1 { found = 1 }
+            END { exit found }'; then
+            echo "$path"
+        fi
+    done
+}
+
+move_to_trash() {
+    if [ "$(uname)" = Darwin ]; then
+        mv "$1" "$HOME/.Trash/${1##*/} $(date +%Y-%m-%d-%H%M%S)"
+    else
+        gio trash "$1"
+    fi
+}
+
+# Takes a title and a list of paths, one on each line.
+offer_cleanup() {
+    paths=$(printf '%s\n' "$2" | sed '/^$/d' | without_managed)
+    [ -n "$paths" ] || return 0
+
+    warn "$1"
+    printf '%s\n' "$paths" | while IFS= read -r path; do
+        printf '  %-45s %s\n' "~${path#"$HOME"}" "$(du -sh "$path" | cut -f 1)"
+    done
+    [ -t 0 ] && [ -t 2 ] || return 0
+
+    printf 'Move them to the trash? [y/N] '
+    read -r answer || answer=''
+    case "$answer" in [Yy]*) ;; *) return 0 ;; esac
+    printf '%s\n' "$paths" | while IFS= read -r path; do move_to_trash "$path"; done
+    success "Moved to the trash"
+}
+
 try() {
     [ -n "${1:-}" ] || fail "try what? use: dots try NAME"
     tool=$1
@@ -484,11 +559,19 @@ try() {
         name=$commands
     fi
 
+    before=$(data_entries)
+    status=0
     if needs_node "$plain" && ! command -v node >/dev/null; then
-        mise x node "$tool" -- "$name" "$@"
+        mise x node "$tool" -- "$name" "$@" || status=$?
     else
-        mise x "$tool" -- "$name" "$@"
+        mise x "$tool" -- "$name" "$@" || status=$?
     fi
+
+    trap 'exit 130' INT
+    printf '%s\n' "$before" > "$temporary/before"
+    created=$(data_entries | LC_ALL=C comm -13 "$temporary/before" -)
+    offer_cleanup "New in your home folder since you started $plain:" "$created" >&2
+    exit "$status"
 }
 
 # Prints which of the given config files list a tool or app.
@@ -587,12 +670,25 @@ remove() {
                 *) mise unuse --no-prune --path "$path" "$tool" ;;
             esac
         done
+        name=${tool##*[:/]}
         case "$tool" in
             dnf:*) ;;
-            brew-cask:*) mise bootstrap packages prune --manager brew-cask ;;
+            brew-cask:*)
+                mise bootstrap packages prune --manager brew-cask
+                if [ -d "/opt/homebrew/Caskroom/$name" ]; then
+                    warn "$name is out of the dotfiles, but still installed"
+                    continue
+                fi
+                ;;
             *) mise prune --yes "$tool" ;;
         esac
         success "Removed, commit the change for your other devices"
+
+        case "$tool" in
+            brew-cask:*) leftovers=$(data_of_mac_app "$name") ;;
+            *) leftovers=$(data_named "$name") ;;
+        esac
+        command -v "$name" >/dev/null || offer_cleanup "$name left these behind:" "$leftovers"
     done
 }
 
