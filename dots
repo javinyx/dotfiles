@@ -2,6 +2,7 @@
 set -eu
 
 config=$HOME/.config/mise
+developer=$HOME/Developer
 export PATH="$HOME/.local/bin:/opt/homebrew/bin:$PATH"
 export MISE_QUIET=1
 
@@ -21,11 +22,22 @@ ${bold}usage:${reset} dots ${cyan}COMMAND${reset}
   ${cyan}sync${reset}               get the latest dotfiles and apply them
   ${cyan}apply${reset} ${dim}[--refresh]${reset}  apply your edits, ${dim}--refresh${reset} reads 1Password again
   ${cyan}update${reset}             update the system, apps, tools and firmware
+  ${cyan}profile${reset}            list profiles or turn them on and off
   ${cyan}help${reset}               show this list
 
 ${bold}Fedora only, both are part of setup:${reset}
   ${cyan}cleanup${reset}            remove Flatpak and preinstalled apps
   ${cyan}nvidia${reset}             install the NVIDIA driver
+EOF
+}
+
+profile_usage() {
+    cat <<EOF
+${bold}usage:${reset} dots profile ${dim}[${reset}${cyan}COMMAND${reset}${dim}]${reset}
+
+  ${cyan}list${reset}         list the profiles and which are on, the default
+  ${cyan}add${reset} ${dim}NAME${reset}     turn a profile on, such as work
+  ${cyan}remove${reset} ${dim}NAME${reset}  turn it off and clean up its files
 EOF
 }
 
@@ -37,8 +49,12 @@ success() {
     printf '%s✓%s %s\n' "$bold$green" "$reset" "$1"
 }
 
+warn() {
+    printf '%s!%s %s\n' "$bold$yellow" "$reset" "$1"
+}
+
 skipped() {
-    printf '%s!%s Skipped, run it later with: %s%s%s\n' "$bold$yellow" "$reset" "$bold" "$1" "$reset"
+    warn "Skipped, run it later with: ${bold}$1${reset}"
 }
 
 fail() {
@@ -50,10 +66,141 @@ need_fedora() {
     [ -e /etc/fedora-release ] || fail "this is only for Fedora"
 }
 
+location() {
+    if [ "${1:-}" = work ]; then
+        echo "$developer/Personal/javinyx/dotfiles"
+    else
+        echo "$developer/javinyx/dotfiles"
+    fi
+}
+
+active_profiles() {
+    sed -n 's/^env = \[\(.*\)\]$/\1/p' "$config/miserc.local.toml" 2>/dev/null | tr -d '" ' | tr ',' '\n'
+}
+
+available_profiles() {
+    for file in "$config"/config.*.toml; do
+        name=${file##*/config.}
+        name=${name%.toml}
+        case "$name" in
+            linux | macos | windows | local | *.local) ;;
+            *) echo "$name" ;;
+        esac
+    done
+}
+
+save_profiles() {
+    names=''
+    for name in "$@"; do
+        names="$names${names:+, }\"$name\""
+    done
+
+    if [ -n "$names" ]; then
+        echo "env = [$names]" > "$config/miserc.local.toml"
+    else
+        rm -f "$config/miserc.local.toml"
+    fi
+}
+
+move_dotfiles() {
+    from=$1
+    to=$2
+    [ "$config" -ef "$from" ] || return 0
+    [ ! -e "$to" ] || fail "$to already exists, so nothing was changed"
+
+    step "Moving the dotfiles to $to"
+    mkdir -p "${to%/*}"
+    mv "$from" "$to"
+    ln -sfn "$to" "$config"
+    rmdir "${from%/*}" 2>/dev/null || true
+}
+
+repositories() {
+    [ ! -d "$1" ] || find "$1" -maxdepth 3 \
+        \( -path "$developer/Personal" -o -path "$developer/Work" \) ! -path "$1" -prune \
+        -o -type d -exec test -e '{}/.git' \; -print -prune
+}
+
+profile() {
+    action=${1:-list}
+    name=${2:-}
+    [ -e "$config" ] || fail "this device isn't set up yet, use: dots setup"
+
+    if [ "$action" = list ]; then
+        printf '  %-10s %s\n' personal "${green}always on${reset}"
+        for name in $(available_profiles); do
+            if active_profiles | grep -qxF "$name"; then
+                printf '  %-10s %s\n' "$name" "${green}on${reset}"
+            else
+                printf '  %-10s %s\n' "$name" "${dim}off${reset}"
+            fi
+        done
+        return
+    fi
+
+    case "$action" in
+        add | remove) ;;
+        *) fail "unknown action $action, use: dots profile [add|remove NAME]" ;;
+    esac
+    [ -n "$name" ] || fail "which profile? use: dots profile $action NAME"
+    [ "$name" != personal ] || fail "personal is always on"
+    available_profiles | grep -qxF "$name" || fail "unknown profile $name, see: dots profile"
+
+    "${action}_profile" "$name"
+}
+
+add_profile() {
+    if active_profiles | grep -qxF "$1"; then
+        success "$1 is already on"
+        return
+    fi
+
+    if [ "$1" = work ]; then
+        move_dotfiles "$(location)" "$(location work)"
+        mkdir -p "$developer/Work"
+    fi
+
+    # shellcheck disable=SC2046
+    save_profiles $(active_profiles) "$1"
+    "$config/dots" apply
+
+    [ "$1" = work ] || return 0
+    others=$(repositories "$developer")
+    if [ -n "$others" ]; then
+        echo
+        warn "Move these into ${bold}Personal${reset} or ${bold}Work${reset}, commits fail until you do:"
+        echo "$others" | sed 's/^/  /'
+    fi
+}
+
+remove_profile() {
+    if ! active_profiles | grep -qxF "$1"; then
+        success "$1 is already off"
+        return
+    fi
+
+    [ "$1" != work ] || move_dotfiles "$(location work)" "$(location)"
+
+    step "Removing the $1 profile"
+    mise bootstrap unapply "$1" --yes
+    # shellcheck disable=SC2046
+    save_profiles $(active_profiles | grep -vxF "$1")
+    mise bootstrap --only dotfiles --prune-dotfiles --yes
+    mise prune
+    success "Done"
+
+    [ "$1" = work ] || return 0
+    others=$(repositories "$developer/Work")
+    if [ -n "$others" ]; then
+        echo
+        warn "These now commit with your personal name and email:"
+        echo "$others" | sed 's/^/  /'
+    fi
+}
+
 setup() {
     case "${1:-}" in
-        '') directory=$HOME/Developer/javinyx/dotfiles ;;
-        work) directory=$HOME/Developer/Personal/javinyx/dotfiles ;;
+        '' | work) directory=$(location "${1:-}") ;;
         *) fail "unknown profile $1, use: dots setup [work]" ;;
     esac
 
@@ -80,7 +227,10 @@ setup() {
     fi
     mkdir -p "$HOME/.config"
     [ -e "$config" ] || ln -s "$directory" "$config"
-    [ -z "${1:-}" ] || echo "env = [\"$1\"]" > "$config/miserc.local.toml"
+    if [ -n "${1:-}" ]; then
+        mkdir -p "$developer/Work"
+        save_profiles "$1"
+    fi
 
     step "Installing apps and tools"
     mise bootstrap --skip dotfiles --yes
@@ -212,12 +362,17 @@ nvidia() {
 command=${1:-help}
 [ "$#" -eq 0 ] || shift
 
-case "${1:-}" in
-    -h | --help) command=help ;;
-esac
+for argument in "$@"; do
+    case "$argument" in
+        -h | --help)
+            if [ "$command" = profile ]; then profile_usage; else usage; fi
+            exit
+            ;;
+    esac
+done
 
 case "$command" in
-    setup | sync | apply | update | cleanup | nvidia) "$command" "$@" ;;
+    setup | sync | apply | update | profile | cleanup | nvidia) "$command" "$@" ;;
     help | -h | --help) usage ;;
     *)
         usage >&2

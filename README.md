@@ -27,6 +27,14 @@ dots update    # update the system, apps, tools and firmware
 dots help      # list all commands
 ```
 
+A device can also gain or lose the work profile later:
+
+```sh
+dots profile                # list the profiles
+dots profile add work       # turn it on
+dots profile remove work    # turn it off and clean up
+```
+
 ## Desktop settings
 
 GNOME preferences are in `gnome/settings.ini` and macOS ones in
