@@ -1,0 +1,67 @@
+#!/bin/sh
+set -eu
+
+case "${1:-}" in
+    '') directory=$HOME/Developer/javinyx/dotfiles ;;
+    work) directory=$HOME/Developer/Personal/javinyx/dotfiles ;;
+    *)
+        echo "usage: setup [work]" >&2
+        exit 2
+        ;;
+esac
+
+config=$HOME/.config/mise
+export PATH="$HOME/.local/bin:/opt/homebrew/bin:$PATH"
+
+if [ -e "$config" ] && ! [ "$config" -ef "$directory" ]; then
+    echo "$config already exists and isn't $directory, so nothing was changed" >&2
+    exit 1
+fi
+
+step() {
+    printf '\n==> %s\n' "$1"
+}
+
+if [ "$(uname)" = Darwin ]; then
+    if ! xcode-select -p >/dev/null 2>&1; then
+        step "Installing Apple's command line tools, accept the window that opens"
+        xcode-select --install
+        until xcode-select -p >/dev/null 2>&1; do sleep 5; done
+    fi
+else
+    step "Updating Fedora"
+    sudo dnf upgrade --refresh -y
+fi
+
+step "Getting mise and the dotfiles"
+command -v mise >/dev/null || curl -fsSL https://mise.run | sh
+if [ ! -d "$directory" ]; then
+    git clone https://github.com/javinyx/dotfiles.git "$directory"
+    git -C "$directory" remote set-url --push origin git@github.com:javinyx/dotfiles.git
+fi
+mkdir -p "$HOME/.config"
+[ -e "$config" ] || ln -s "$directory" "$config"
+[ -z "${1:-}" ] || echo "env = [\"$1\"]" > "$config/miserc.local.toml"
+
+step "Installing apps and tools"
+mise bootstrap --skip dotfiles --yes
+
+until op read "op://Development/Development SSH/name" >/dev/null 2>&1; do
+    step "Connect 1Password"
+    echo "Open 1Password and sign in. Under Settings > Developer, turn on"
+    echo "the SSH agent and the CLI integration, then press Enter here."
+    read -r _
+done
+
+step "Applying the dotfiles"
+mise bootstrap --yes
+
+if [ "$(uname)" = Linux ]; then
+    step "Removing apps you don't use"
+    mise run fedora:cleanup || echo "Skipped, run it later with: mise run fedora:cleanup"
+
+    step "Checking for an NVIDIA card"
+    mise run fedora:nvidia || echo "Skipped, run it later with: mise run fedora:nvidia"
+fi
+
+step "Done, restart to finish"

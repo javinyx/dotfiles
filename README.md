@@ -4,88 +4,44 @@ My personal dotfiles using [mise](https://mise.jdx.dev/bootstrap.html).
 
 It assumes you use either MacOS or Fedora Workstation.
 
-## Install
+## Set up a new device
 
-On macOS only, run this first:
-
-```sh
-export PATH="$HOME/.local/bin:/opt/homebrew/bin:$PATH"
-```
-
-Then.
-
-### Personal device
-
-Run:
+On a personal device:
 
 ```sh
-curl -fsSL https://mise.run | sh
-git clone https://github.com/javinyx/dotfiles.git ~/Developer/javinyx/dotfiles
-mkdir -p ~/.config && ln -s ~/Developer/javinyx/dotfiles ~/.config/mise
-mise bootstrap --skip dotfiles
+sh -c "$(curl -fsSL https://raw.githubusercontent.com/javinyx/dotfiles/main/setup)"
 ```
 
-Then [finish the setup](#finish-the-setup).
-
-### Work device
-
-On a work device, you will have a `Personal` and a `Work` directory, run:
+On a work device, which gets a `Personal` and a `Work` directory:
 
 ```sh
-curl -fsSL https://mise.run | sh
-git clone https://github.com/javinyx/dotfiles.git ~/Developer/Personal/javinyx/dotfiles
-mkdir -p ~/.config && ln -s ~/Developer/Personal/javinyx/dotfiles ~/.config/mise
-echo 'env = ["work"]' > ~/.config/mise/miserc.local.toml
-mise bootstrap --skip dotfiles
+sh -c "$(curl -fsSL https://raw.githubusercontent.com/javinyx/dotfiles/main/setup)" setup work
 ```
 
-Then [finish the setup](#finish-the-setup).
+It pauses once for you to sign in to 1Password. On Fedora it also updates the
+system, removes the preinstalled apps you don't use and installs the NVIDIA
+driver if there is a card. dnf lists the apps before you accept. Restart when it
+finishes. If it stops halfway, run it again.
 
-### Finish the setup
-
-Open 1Password, sign in, and under **Settings → Developer** turn on the SSH agent
-and the CLI integration. Then, in the same terminal:
-
-```sh
-mise bootstrap
-```
-
-Log out and back in to start using fish.
-
-### New Fedora device
-
-Update and restart first, so the driver is built for the newest kernel:
-
-```sh
-sudo dnf upgrade --refresh
-systemctl reboot
-```
-
-Then run these once. Both can be repeated safely, and dnf lists every change
-before you accept it:
-
-```sh
-mise run fedora:cleanup
-mise run fedora:nvidia
-```
-
-- `cleanup` removes Flatpak, GNOME Software, LibreOffice and small GNOME apps.
-- `nvidia` installs the NVIDIA driver, and does nothing without an NVIDIA card.
-  Restart when it finishes.
-
-## Update
-
-Update the system, apps, tools and firmware:
+## Daily use
 
 ```fish
-update
+sync      # get the latest dotfiles from another device and apply them
+update    # update the system, apps, tools and firmware
 ```
 
-Get the latest dotfiles from another device:
+After editing a file here, apply it with `mise bootstrap`.
+
+## Desktop settings
+
+GNOME preferences are in `gnome/settings.ini` and macOS ones in
+`config.macos.toml`. `mise bootstrap` applies them again each time, so change
+those files instead of the Settings app for anything they list.
+
+To find a GNOME setting's name, run this and change it in Settings:
 
 ```sh
-git -C ~/.config/mise pull
-mise bootstrap
+dconf watch /
 ```
 
 ## Git identity

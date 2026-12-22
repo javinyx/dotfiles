@@ -1,0 +1,120 @@
+[bootstrap.hooks]
+post-defaults = [
+  'mkdir -p "$HOME/Pictures/Screenshots"',
+  'defaults write com.apple.screencapture location -string "$HOME/Pictures/Screenshots"',
+  'defaults write com.apple.finder NewWindowTargetPath -string "file://$HOME/"',
+  "/System/Library/PrivateFrameworks/SystemAdministration.framework/Resources/activateSettings -u",
+]
+
+[bootstrap.settings.macos.keyboard]
+key_repeat = 2
+initial_key_repeat = 15
+automatic_spelling_correction = false
+automatic_capitalization = false
+
+[bootstrap.settings.macos.finder]
+show_all_files = true
+show_pathbar = true
+show_status_bar = true
+show_extensions_warning = false
+
+[bootstrap.settings.macos.trackpad]
+tap_to_click = true
+
+[bootstrap.settings.macos.dock]
+autohide = true
+autohide_delay = 0.0
+autohide_time_modifier = 0.2
+show_recents = false
+
+[bootstrap.settings.macos.defaults.NSGlobalDomain]
+NSAutomaticInlinePredictionEnabled = false
+NSAutomaticPeriodSubstitutionEnabled = false
+NSAutomaticQuoteSubstitutionEnabled = false
+NSAutomaticDashSubstitutionEnabled = false
+AppleShowAllExtensions = true
+"com.apple.mouse.tapBehavior" = 1
+
+[bootstrap.settings.macos.defaults."com.apple.TextInputMenu"]
+visible = false
+
+[bootstrap.settings.macos.defaults."com.apple.controlcenter"]
+"NSStatusItem Visible InputMenu" = false
+
+[bootstrap.settings.macos.defaults."com.apple.WindowManager"]
+StandardHideWidgets = 1
+StageManagerHideWidgets = 1
+AllowLocalClientToDropRemoteWidgets = false
+EnableStandardClickToShowDesktop = false
+
+[bootstrap.settings.macos.defaults."com.apple.finder"]
+ShowExternalHardDrivesOnDesktop = true
+ShowHardDrivesOnDesktop = false
+ShowMountedServersOnDesktop = false
+ShowRemovableMediaOnDesktop = false
+NewWindowTarget = "PfHm"
+FXRemoveOldTrashItems = true
+
+[bootstrap.settings.macos.defaults."com.apple.desktopservices"]
+DSDontWriteNetworkStores = true
+DSDontWriteUSBStores = true
+
+# Disable Hot Corners
+[bootstrap.settings.macos.defaults."com.apple.dock"]
+wvous-br-corner = 1
+wvous-br-modifier = 0
+
+[bootstrap.settings.macos.defaults."com.apple.systemuiserver"]
+menuExtras = ["/System/Library/CoreServices/Menu Extras/VPN.menu"]
+
+[bootstrap.settings.macos.defaults."com.apple.networkConnect"]
+VPNShowTime = true
+
+# Invert the full-screen and selection screenshot shortcuts
+[[bootstrap.settings.macos.defaults_entries]]
+domain = "com.apple.symbolichotkeys"
+key = "AppleSymbolicHotKeys"
+path = ["28"]
+value = { enabled = true, value = { parameters = [51, 20, 1441792], type = "standard" } }
+
+[[bootstrap.settings.macos.defaults_entries]]
+domain = "com.apple.symbolichotkeys"
+key = "AppleSymbolicHotKeys"
+path = ["29"]
+value = { enabled = true, value = { parameters = [51, 20, 1179648], type = "standard" } }
+
+[[bootstrap.settings.macos.defaults_entries]]
+domain = "com.apple.symbolichotkeys"
+key = "AppleSymbolicHotKeys"
+path = ["30"]
+value = { enabled = true, value = { parameters = [52, 21, 1441792], type = "standard" } }
+
+[[bootstrap.settings.macos.defaults_entries]]
+domain = "com.apple.symbolichotkeys"
+key = "AppleSymbolicHotKeys"
+path = ["31"]
+value = { enabled = true, value = { parameters = [52, 21, 1179648], type = "standard" } }
+
+[[bootstrap.settings.macos.defaults_entries]]
+domain = "NSGlobalDomain"
+key = "com.apple.mouse.tapBehavior"
+host = "current"
+value = 1
+
+[[bootstrap.settings.macos.defaults_entries]]
+domain = "com.apple.Spotlight"
+key = "MenuItemHidden"
+host = "current"
+value = 1
+
+[[bootstrap.settings.macos.defaults_entries]]
+domain = "com.apple.Spotlight"
+key = "PasteboardHistoryEnabled"
+host = "current"
+value = true
+
+[[bootstrap.settings.macos.defaults_entries]]
+domain = "com.apple.controlcenter"
+key = "BatteryShowPercentage"
+host = "current"
+value = true

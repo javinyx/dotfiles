@@ -1,0 +1,6 @@
+[bootstrap.hooks.final]
+description = "Install Zed and load GNOME settings"
+run = [
+  'test -x ~/.local/bin/zed || curl -fsSL https://zed.dev/install.sh | sh',
+  '! command -v gnome-shell >/dev/null || dconf load / < ~/.config/mise/gnome/settings.ini',
+]
