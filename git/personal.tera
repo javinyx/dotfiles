@@ -1,4 +1,4 @@
 [user]
-    name = "{{ exec(command='op read "op://Development/Development SSH/name"') }}"
-    email = "{{ exec(command='op read "op://Development/Development SSH/email"') }}"
-    signingKey = "{{ exec(command='op read "op://Development/Development SSH/public key"') }}"
+    name = "{{ exec(command='op read "op://Development/Development SSH/name"', cache_key='1password') }}"
+    email = "{{ exec(command='op read "op://Development/Development SSH/email"', cache_key='1password') }}"
+    signingKey = "{{ exec(command='op read "op://Development/Development SSH/public key"', cache_key='1password') }}"
