@@ -1,6 +1,16 @@
+[tool_alias]
+departure-mono = "github:ryanoasis/nerd-fonts"
+space-mono = "github:ryanoasis/nerd-fonts"
+
+[tools]
+departure-mono = { version = "latest", asset_pattern = "DepartureMono.tar.xz" }
+
 [bootstrap.hooks.final]
 description = "Install Zed and load GNOME settings"
 run = [
   'test -x ~/.local/bin/zed || curl -fsSL https://zed.dev/install.sh | sh',
   '! command -v gnome-shell >/dev/null || dconf load / < ~/.config/mise/gnome/settings.ini',
 ]
+
+[dotfiles]
+"~/.config/fontconfig/conf.d/10-mise.conf" = { source = "fontconfig/mise.conf", mode = "symlink" }

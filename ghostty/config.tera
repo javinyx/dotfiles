@@ -1,0 +1,11 @@
+{% if vars.work is defined -%}
+font-family = SpaceMono Nerd Font Mono
+theme = light:GitHub Light Default,dark:GitHub Dark
+cursor-text = cell-background
+selection-background = cell-foreground
+selection-foreground = cell-background
+{%- else -%}
+font-family = DepartureMono Nerd Font Mono
+font-size = 14
+theme = Dracula
+{%- endif %}

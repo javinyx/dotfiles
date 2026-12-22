@@ -33,6 +33,8 @@ login_shell = "fish"
 [dotfiles]
 "~/.local/bin/dots" = { source = "dots", mode = "symlink" }
 "~/.config/fish/config.fish" = { source = "fish/config.fish", mode = "symlink" }
+"~/.config/fish/functions/fish_prompt.fish" = { source = "fish/functions/fish_prompt.fish", mode = "symlink" }
+"~/.config/ghostty/config.ghostty" = { source = "ghostty/config.tera", mode = "template" }
 "~/.config/git/config" = { source = "git/config.tera", mode = "template", permissions = "0600" }
 "~/.config/git/personal" = { source = "git/personal.tera", mode = "template", permissions = "0600" }
 "~/.ssh/config" = { source = "ssh/config.tera", mode = "template", permissions = "0600" }

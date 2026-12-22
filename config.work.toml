@@ -1,5 +1,12 @@
 [vars]
 work = "true"
 
+[tools]
+space-mono = { version = "latest", asset_pattern = "SpaceMono.tar.xz", os = ["linux"] }
+
+[bootstrap.packages]
+"brew-cask:font-space-mono-nerd-font" = { os = "macos" }
+
 [dotfiles]
+"~/.config/fish/conf.d/folder_colors.fish" = { source = "fish/conf.d/folder_colors.fish", mode = "symlink" }
 "~/.config/git/work" = { source = "git/work.tera", mode = "template", permissions = "0600" }
