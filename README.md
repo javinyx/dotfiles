@@ -52,7 +52,36 @@ mise bootstrap
 
 Log out and back in to start using fish.
 
+### New Fedora device
+
+Update and restart first, so the driver is built for the newest kernel:
+
+```sh
+sudo dnf upgrade --refresh
+systemctl reboot
+```
+
+Then run these once. Both can be repeated safely, and dnf lists every change
+before you accept it:
+
+```sh
+mise run fedora:cleanup
+mise run fedora:nvidia
+```
+
+- `cleanup` removes Flatpak, GNOME Software, LibreOffice and small GNOME apps.
+- `nvidia` installs the NVIDIA driver, and does nothing without an NVIDIA card.
+  Restart when it finishes.
+
 ## Update
+
+Update the system, apps, tools and firmware:
+
+```fish
+update
+```
+
+Get the latest dotfiles from another device:
 
 ```sh
 git -C ~/.config/mise pull

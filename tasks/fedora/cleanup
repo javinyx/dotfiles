@@ -1,0 +1,31 @@
+#!/bin/sh
+#MISE description="Remove Flatpak and preinstalled Fedora apps"
+#MISE raw=true
+set -eu
+
+installed() {
+    for package in "$@"; do
+        ! rpm -q "$package" >/dev/null || echo "$package"
+    done
+}
+
+fonts=$(installed liberation-sans-fonts liberation-serif-fonts \
+    google-carlito-fonts google-crosextra-caladea-fonts \
+    langpacks-en langpacks-core-en langpacks-fonts-en)
+
+apps=$(installed flatpak flatpak-libs malcontent-control \
+    gnome-calendar gnome-characters gnome-clocks gnome-color-manager \
+    gnome-connections gnome-contacts gnome-maps gnome-tour gnome-weather \
+    mediawriter rygel simple-scan \
+    $(rpm -qa --qf '%{NAME}\n' 'libreoffice*'))
+
+if [ -n "$apps" ]; then
+    [ -z "$fonts" ] || sudo dnf mark user -y $fonts
+    sudo dnf remove $apps
+fi
+
+if [ -d /var/lib/flatpak ] && [ -z "$(ls -A /var/lib/flatpak/app 2>/dev/null)" ]; then
+    sudo rm -r /var/lib/flatpak
+fi
+
+echo "Fedora is clean"

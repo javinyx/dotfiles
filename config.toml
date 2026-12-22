@@ -36,6 +36,7 @@ run = 'test "$(uname)" != Linux || test -x ~/.local/bin/zed || curl -fsSL https:
 
 [dotfiles]
 "~/.config/fish/config.fish" = { source = "fish/config.fish", mode = "symlink" }
+"~/.config/fish/functions/update.fish" = { source = "fish/functions/update.fish", mode = "symlink" }
 "~/.config/git/config" = { source = "git/config.tera", mode = "template", permissions = "0600" }
 "~/.config/git/personal" = { source = "git/personal.tera", mode = "template", permissions = "0600" }
 "~/.ssh/config" = { source = "ssh/config.tera", mode = "template", permissions = "0600" }
