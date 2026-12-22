@@ -3,6 +3,13 @@ set -eu
 
 config=$HOME/.config/mise
 developer=$HOME/Developer
+directory=$developer/javinyx/dotfiles
+split_directory=$developer/Personal/javinyx/dotfiles
+
+profiles='personal work'
+# ~/Developer gets a folder for each of these when more than one is on.
+development_profiles='personal work'
+
 export PATH="$HOME/.local/bin:/opt/homebrew/bin:$PATH"
 export MISE_QUIET=1
 
@@ -18,7 +25,7 @@ usage() {
     cat <<EOF
 ${bold}usage:${reset} dots ${cyan}COMMAND${reset}
 
-  ${cyan}setup${reset} ${dim}[work]${reset}       set up a new device
+  ${cyan}setup${reset} ${dim}[NAME...]${reset}    set up a new device with these profiles
   ${cyan}sync${reset}               get the latest dotfiles and apply them
   ${cyan}apply${reset} ${dim}[--refresh]${reset}  apply your edits, ${dim}--refresh${reset} reads 1Password again
   ${cyan}update${reset}             update the system, apps, tools and firmware
@@ -36,7 +43,7 @@ profile_usage() {
 ${bold}usage:${reset} dots profile ${dim}[${reset}${cyan}COMMAND${reset}${dim}]${reset}
 
   ${cyan}list${reset}         list the profiles and which are on, the default
-  ${cyan}add${reset} ${dim}NAME${reset}     turn a profile on, such as work
+  ${cyan}add${reset} ${dim}NAME${reset}     turn a profile on
   ${cyan}remove${reset} ${dim}NAME${reset}  turn it off and clean up its files
 EOF
 }
@@ -66,27 +73,17 @@ need_fedora() {
     [ -e /etc/fedora-release ] || fail "this is only for Fedora"
 }
 
-location() {
-    if [ "${1:-}" = work ]; then
-        echo "$developer/Personal/javinyx/dotfiles"
-    else
-        echo "$developer/javinyx/dotfiles"
-    fi
+contains() {
+    wanted=$1
+    shift
+    for item in "$@"; do
+        [ "$item" != "$wanted" ] || return 0
+    done
+    return 1
 }
 
 active_profiles() {
     sed -n 's/^env = \[\(.*\)\]$/\1/p' "$config/miserc.local.toml" 2>/dev/null | tr -d '" ' | tr ',' '\n'
-}
-
-available_profiles() {
-    for file in "$config"/config.*.toml; do
-        name=${file##*/config.}
-        name=${name%.toml}
-        case "$name" in
-            linux | macos | windows | local | *.local) ;;
-            *) echo "$name" ;;
-        esac
-    done
 }
 
 save_profiles() {
@@ -94,25 +91,53 @@ save_profiles() {
     for name in "$@"; do
         names="$names${names:+, }\"$name\""
     done
+    echo "env = [$names]" > "$config/miserc.local.toml"
+}
 
-    if [ -n "$names" ]; then
-        echo "env = [$names]" > "$config/miserc.local.toml"
-    else
-        rm -f "$config/miserc.local.toml"
-    fi
+# Prints the given profiles once each, in the order of $profiles.
+sorted() {
+    for name in $profiles; do
+        ! contains "$name" "$@" || echo "$name"
+    done
+}
+
+is_split() {
+    count=0
+    for name in "$@"; do
+        # shellcheck disable=SC2086
+        ! contains "$name" $development_profiles || count=$((count + 1))
+    done
+    [ "$count" -gt 1 ]
+}
+
+location() {
+    if is_split "$@"; then echo "$split_directory"; else echo "$directory"; fi
+}
+
+folder() {
+    printf '%s%s\n' "$(printf '%.1s' "$1" | tr '[:lower:]' '[:upper:]')" "${1#?}"
+}
+
+make_folders() {
+    ! is_split "$@" || for name in "$@"; do
+        # shellcheck disable=SC2086
+        ! contains "$name" $development_profiles || mkdir -p "$developer/$(folder "$name")"
+    done
 }
 
 move_dotfiles() {
-    from=$1
-    to=$2
-    [ "$config" -ef "$from" ] || return 0
-    [ ! -e "$to" ] || fail "$to already exists, so nothing was changed"
+    to=$1
+    for from in "$directory" "$split_directory"; do
+        [ "$from" != "$to" ] && [ "$config" -ef "$from" ] || continue
+        [ ! -e "$to" ] || fail "$to already exists, so nothing was changed"
 
-    step "Moving the dotfiles to $to"
-    mkdir -p "${to%/*}"
-    mv "$from" "$to"
-    ln -sfn "$to" "$config"
-    rmdir "${from%/*}" 2>/dev/null || true
+        step "Moving the dotfiles to $to"
+        mkdir -p "${to%/*}"
+        mv "$from" "$to"
+        ln -sfn "$to" "$config"
+        rmdir "${from%/*}" 2>/dev/null || true
+        return
+    done
 }
 
 repositories() {
@@ -121,91 +146,121 @@ repositories() {
         -o -type d -exec test -e '{}/.git' \; -print -prune
 }
 
+# shellcheck disable=SC2046,SC2086
 profile() {
     action=${1:-list}
-    name=${2:-}
+    profile=${2:-}
     [ -e "$config" ] || fail "this device isn't set up yet, use: dots setup"
-
-    if [ "$action" = list ]; then
-        printf '  %-10s %s\n' personal "${green}always on${reset}"
-        for name in $(available_profiles); do
-            if active_profiles | grep -qxF "$name"; then
-                printf '  %-10s %s\n' "$name" "${green}on${reset}"
-            else
-                printf '  %-10s %s\n' "$name" "${dim}off${reset}"
-            fi
-        done
-        return
-    fi
+    active=$(active_profiles)
 
     case "$action" in
+        list)
+            for name in $profiles; do
+                if contains "$name" $active; then state="${green}on${reset}"; else state="${dim}off${reset}"; fi
+                printf '  %-10s %s\n' "$name" "$state"
+            done
+            return
+            ;;
         add | remove) ;;
         *) fail "unknown action $action, use: dots profile [add|remove NAME]" ;;
     esac
-    [ -n "$name" ] || fail "which profile? use: dots profile $action NAME"
-    [ "$name" != personal ] || fail "personal is always on"
-    available_profiles | grep -qxF "$name" || fail "unknown profile $name, see: dots profile"
+    [ -n "$profile" ] || fail "which profile? use: dots profile $action NAME"
+    contains "$profile" $profiles || fail "unknown profile $profile, see: dots profile"
 
-    "${action}_profile" "$name"
+    "${action}_profile"
 }
 
+# shellcheck disable=SC2046,SC2086
 add_profile() {
-    if active_profiles | grep -qxF "$1"; then
-        success "$1 is already on"
+    if contains "$profile" $active; then
+        success "$profile is already on"
         return
     fi
 
-    if [ "$1" = work ]; then
-        move_dotfiles "$(location)" "$(location work)"
-        mkdir -p "$developer/Work"
-    fi
-
-    # shellcheck disable=SC2046
-    save_profiles $(active_profiles) "$1"
+    next=$(sorted $active "$profile")
+    move_dotfiles "$(location $next)"
+    make_folders $next
+    save_profiles $next
     "$config/dots" apply
 
-    [ "$1" = work ] || return 0
-    others=$(repositories "$developer")
-    if [ -n "$others" ]; then
-        echo
-        warn "Move these into ${bold}Personal${reset} or ${bold}Work${reset}, commits fail until you do:"
-        echo "$others" | sed 's/^/  /'
+    if is_split $next && ! is_split $active; then
+        others=$(repositories "$developer")
+        if [ -n "$others" ]; then
+            echo
+            warn "Move these into ${bold}Personal${reset} or ${bold}Work${reset}, commits fail until you do:"
+            echo "$others" | sed 's/^/  /'
+        fi
     fi
 }
 
+# shellcheck disable=SC2046,SC2086
 remove_profile() {
-    if ! active_profiles | grep -qxF "$1"; then
-        success "$1 is already off"
+    if ! contains "$profile" $active; then
+        success "$profile is already off"
         return
     fi
 
-    [ "$1" != work ] || move_dotfiles "$(location work)" "$(location)"
+    next=$(for name in $active; do [ "$name" = "$profile" ] || echo "$name"; done)
+    [ -n "$next" ] || fail "$profile is the only profile on, add another one first"
+    move_dotfiles "$(location $next)"
 
-    step "Removing the $1 profile"
-    mise bootstrap unapply "$1" --yes
-    # shellcheck disable=SC2046
-    save_profiles $(active_profiles | grep -vxF "$1")
+    step "Removing the $profile profile"
+    mise bootstrap unapply "$profile" --yes
+    save_profiles $next
+    mise cache clear
     mise bootstrap --only dotfiles --prune-dotfiles --yes
     mise prune
     success "Done"
 
-    [ "$1" = work ] || return 0
-    others=$(repositories "$developer/Work")
-    if [ -n "$others" ]; then
-        echo
-        warn "These now commit with your personal name and email:"
-        echo "$others" | sed 's/^/  /'
+    if is_split $active && ! is_split $next; then
+        others=$(repositories "$developer/$(folder "$profile")")
+        rmdir "$developer/Personal" "$developer/Work" 2>/dev/null || true
+        if [ -n "$others" ]; then
+            echo
+            warn "These now commit with your ${bold}$next${reset} name and email:"
+            echo "$others" | sed 's/^/  /'
+        fi
     fi
 }
 
-setup() {
-    case "${1:-}" in
-        '' | work) directory=$(location "${1:-}") ;;
-        *) fail "unknown profile $1, use: dots setup [work]" ;;
-    esac
+choose_profiles() {
+    for name in $profiles; do
+        printf 'Use the %s%s%s profile on this device? [y/N] ' "$bold" "$name" "$reset" >&2
+        read -r answer
+        case "$answer" in [Yy]*) echo "$name" ;; esac
+    done
+}
 
-    if [ -e "$config" ] && ! [ "$config" -ef "$directory" ]; then
-        fail "$config already exists and isn't $directory, so nothing was changed"
+secrets_ready() {
+    for name in "$@"; do
+        case "$name" in
+            personal) secret="Development/Development SSH" ;;
+            work) secret="Work/Work SSH" ;;
+            *) continue ;;
+        esac
+        op read "op://$secret/name" >/dev/null 2>&1 || return 1
+    done
+}
+
+# shellcheck disable=SC2046,SC2086
+setup() {
+    for name in "$@"; do
+        contains "$name" $profiles || fail "unknown profile $name, use: dots setup [$(echo $profiles | tr ' ' '|')]"
+    done
+
+    active=$(active_profiles | xargs)
+    [ "$#" -gt 0 ] || set -- $active
+    [ "$#" -gt 0 ] || set -- $(choose_profiles)
+    set -- $(sorted "$@")
+    [ "$#" -gt 0 ] || fail "choose at least one profile"
+
+    if [ -n "$active" ] && [ "$active" != "$*" ]; then
+        fail "this device already uses $active, change that with: dots profile"
+    fi
+
+    target=$(location "$@")
+    if [ -e "$config" ] && ! [ "$config" -ef "$target" ]; then
+        fail "$config already exists and isn't $target, so nothing was changed"
     fi
 
     if [ "$(uname)" = Darwin ]; then
@@ -221,24 +276,23 @@ setup() {
 
     step "Getting mise and the dotfiles"
     command -v mise >/dev/null || curl -fsSL https://mise.run | sh
-    if [ ! -d "$directory" ]; then
-        git clone https://github.com/javinyx/dotfiles.git "$directory"
-        git -C "$directory" remote set-url --push origin git@github.com:javinyx/dotfiles.git
+    if [ ! -d "$target" ]; then
+        git clone https://github.com/javinyx/dotfiles.git "$target"
+        git -C "$target" remote set-url --push origin git@github.com:javinyx/dotfiles.git
     fi
     mkdir -p "$HOME/.config"
-    [ -e "$config" ] || ln -s "$directory" "$config"
-    if [ -n "${1:-}" ]; then
-        mkdir -p "$developer/Work"
-        save_profiles "$1"
-    fi
+    [ -e "$config" ] || ln -s "$target" "$config"
+    make_folders "$@"
+    save_profiles "$@"
 
     step "Installing apps and tools"
     mise bootstrap --skip dotfiles --yes
 
-    until op read "op://Development/Development SSH/name" >/dev/null 2>&1; do
+    until secrets_ready "$@"; do
         step "Connect 1Password"
         echo "Open 1Password and sign in. Under ${bold}Settings > Developer${reset}, turn on"
         echo "the SSH agent and the CLI integration, then press ${bold}Enter${reset} here."
+        echo "It still can't read ${bold}${secret#*/}${reset} in the ${bold}${secret%/*}${reset} vault."
         read -r _
     done
 
@@ -263,6 +317,8 @@ apply() {
         --refresh) mise cache clear ;;
         *) fail "unknown option $1, use: dots apply [--refresh]" ;;
     esac
+
+    [ -n "$(active_profiles)" ] || fail "no profile is on, use: dots profile add NAME"
 
     step "Applying the dotfiles"
     mise bootstrap

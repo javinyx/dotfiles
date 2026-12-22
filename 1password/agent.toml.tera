@@ -1,9 +1,10 @@
+{% if vars.personal is defined -%}
 [[ssh-keys]]
 item = "Development SSH"
 vault = "Development"
-
-{%- if vars.work is defined %}
+{% endif -%}
+{% if vars.work is defined -%}
 [[ssh-keys]]
 item = "Work SSH"
 vault = "Work"
-{%- endif %}
+{% endif -%}

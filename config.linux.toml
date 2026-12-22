@@ -2,9 +2,6 @@
 departure-mono = "github:ryanoasis/nerd-fonts"
 space-mono = "github:ryanoasis/nerd-fonts"
 
-[tools]
-departure-mono = { version = "latest", asset_pattern = "DepartureMono.tar.xz" }
-
 [bootstrap.hooks.final]
 description = "Install Zed and load GNOME settings"
 run = [

@@ -1,12 +1,19 @@
 [user]
     useConfigOnly = true
 
-{% if vars.work is defined -%}
+{% if vars.personal is defined and vars.work is defined -%}
 [includeIf "gitdir:~/Developer/Personal/"]
     path = personal
 
 [includeIf "gitdir:~/Developer/Work/"]
     path = work
+{%- elif vars.work is defined -%}
+[include]
+    path = work
+
+# The dotfiles are public, so they must never get the work email.
+[includeIf "hasconfig:remote.*.url:https://github.com/javinyx/dotfiles.git"]
+    path = no-commits
 {%- else -%}
 [include]
     path = personal

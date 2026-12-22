@@ -38,13 +38,6 @@ login_shell = "fish"
 "~/.config/fish/functions/fish_prompt.fish" = { source = "fish/functions/fish_prompt.fish", mode = "symlink" }
 "~/.config/ghostty/config.ghostty" = { source = "ghostty/config.tera", mode = "template" }
 "~/.config/git/config" = { source = "git/config.tera", mode = "template", permissions = "0600" }
-"~/.config/git/personal" = { source = "git/personal.tera", mode = "template", permissions = "0600" }
 "~/.ssh/config" = { source = "ssh/config.tera", mode = "template", permissions = "0600" }
 "~/.config/1Password/ssh/agent.toml" = { source = "1password/agent.toml.tera", mode = "template", permissions = "0600" }
 "~/.config/zed/settings.json" = { source = "zed/settings.json", mode = "symlink" }
-
-[dotfile_groups.personal-skills]
-root = "~/.config/mise/skills/personal"
-target = "~/.claude/skills"
-mode = "symlink-each"
-exclude = [".gitkeep"]

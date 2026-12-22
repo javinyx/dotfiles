@@ -17,7 +17,9 @@ if test -e /etc/fedora-release
     complete -c dots -n __fish_use_subcommand -a nvidia -d 'Install the NVIDIA driver'
 end
 
-complete -c dots -n '__fish_seen_subcommand_from setup; and __fish_is_nth_token 2' -a work -d 'Work device'
+for name in personal work
+    complete -c dots -n "__fish_seen_subcommand_from setup; and not __fish_seen_subcommand_from $name" -a $name -d Profile
+end
 complete -c dots -n '__fish_seen_subcommand_from apply' -l refresh -d 'Read 1Password again'
 
 complete -c dots -n '__fish_seen_subcommand_from profile; and __fish_is_nth_token 2' -a list -d 'List the profiles'

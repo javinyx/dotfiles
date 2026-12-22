@@ -1,4 +1,4 @@
-if not status is-interactive; or test "$TERM_PROGRAM" != ghostty
+if not status is-interactive; or test "$TERM_PROGRAM" != ghostty; or not test -d ~/Developer/Personal
     return
 end
 

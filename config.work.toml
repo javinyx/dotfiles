@@ -9,6 +9,7 @@ space-mono = { version = "latest", asset_pattern = "SpaceMono.tar.xz", os = ["li
 
 [dotfiles]
 "~/.config/fish/conf.d/folder_colors.fish" = { source = "fish/conf.d/folder_colors.fish", mode = "symlink" }
+"~/.config/git/no-commits" = { source = "git/no-commits", mode = "symlink" }
 "~/.config/git/work" = { source = "git/work.tera", mode = "template", permissions = "0600" }
 
 [dotfile_groups.work-skills]
