@@ -35,7 +35,10 @@ login_shell = "fish"
 "~/.claude/CLAUDE.md" = { source = "agents/AGENTS.md", mode = "symlink" }
 "~/.config/fish/config.fish" = { source = "fish/config.fish", mode = "symlink" }
 "~/.config/fish/completions/dots.fish" = { source = "fish/completions/dots.fish", mode = "symlink" }
+"~/.config/fish/conf.d/abbreviations.fish" = { source = "fish/conf.d/abbreviations.fish", mode = "symlink" }
+"~/.config/fish/functions/groot.fish" = { source = "fish/functions/groot.fish", mode = "symlink" }
 "~/.config/fish/functions/fish_prompt.fish" = { source = "fish/functions/fish_prompt.fish", mode = "symlink" }
+"~/.config/fish/functions/mkcd.fish" = { source = "fish/functions/mkcd.fish", mode = "symlink" }
 "~/.config/ghostty/config.ghostty" = { source = "ghostty/config.tera", mode = "template" }
 "~/.config/git/config" = { source = "git/config.tera", mode = "template", permissions = "0600" }
 "~/.ssh/config" = { source = "ssh/config.tera", mode = "template", permissions = "0600" }
