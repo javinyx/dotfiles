@@ -5,28 +5,44 @@ config=$HOME/.config/mise
 export PATH="$HOME/.local/bin:/opt/homebrew/bin:$PATH"
 export MISE_QUIET=1
 
+if [ -t 1 ] && [ -t 2 ] && [ -z "${NO_COLOR:-}" ]; then
+    esc=$(printf '\033')
+    bold="${esc}[1m" dim="${esc}[2m" red="${esc}[31m" green="${esc}[32m"
+    yellow="${esc}[33m" blue="${esc}[34m" cyan="${esc}[36m" reset="${esc}[0m"
+else
+    bold='' dim='' red='' green='' yellow='' blue='' cyan='' reset=''
+fi
+
 usage() {
-    cat <<'EOF'
-usage: dots COMMAND
+    cat <<EOF
+${bold}usage:${reset} dots ${cyan}COMMAND${reset}
 
-  setup [work]       set up a new device
-  sync               get the latest dotfiles and apply them
-  apply [--refresh]  apply your edits, --refresh reads 1Password again
-  update             update the system, apps, tools and firmware
-  help               show this list
+  ${cyan}setup${reset} ${dim}[work]${reset}       set up a new device
+  ${cyan}sync${reset}               get the latest dotfiles and apply them
+  ${cyan}apply${reset} ${dim}[--refresh]${reset}  apply your edits, ${dim}--refresh${reset} reads 1Password again
+  ${cyan}update${reset}             update the system, apps, tools and firmware
+  ${cyan}help${reset}               show this list
 
-Fedora only, both are part of setup:
-  cleanup            remove Flatpak and preinstalled apps
-  nvidia             install the NVIDIA driver
+${bold}Fedora only, both are part of setup:${reset}
+  ${cyan}cleanup${reset}            remove Flatpak and preinstalled apps
+  ${cyan}nvidia${reset}             install the NVIDIA driver
 EOF
 }
 
 step() {
-    printf '\n==> %s\n' "$1"
+    printf '\n%s==>%s %s%s%s\n' "$bold$blue" "$reset" "$bold" "$1" "$reset"
+}
+
+success() {
+    printf '%s✓%s %s\n' "$bold$green" "$reset" "$1"
+}
+
+skipped() {
+    printf '%s!%s Skipped, run it later with: %s%s%s\n' "$bold$yellow" "$reset" "$bold" "$1" "$reset"
 }
 
 fail() {
-    echo "dots: $1" >&2
+    printf '%sdots:%s %s\n' "$bold$red" "$reset" "$1" >&2
     exit 1
 }
 
@@ -71,8 +87,8 @@ setup() {
 
     until op read "op://Development/Development SSH/name" >/dev/null 2>&1; do
         step "Connect 1Password"
-        echo "Open 1Password and sign in. Under Settings > Developer, turn on"
-        echo "the SSH agent and the CLI integration, then press Enter here."
+        echo "Open 1Password and sign in. Under ${bold}Settings > Developer${reset}, turn on"
+        echo "the SSH agent and the CLI integration, then press ${bold}Enter${reset} here."
         read -r _
     done
 
@@ -81,13 +97,14 @@ setup() {
 
     if [ -e /etc/fedora-release ]; then
         step "Removing apps you don't use"
-        (cleanup) || echo "Skipped, run it later with: dots cleanup"
+        (cleanup) || skipped "dots cleanup"
 
         step "Checking for an NVIDIA card"
-        (nvidia) || echo "Skipped, run it later with: dots nvidia"
+        (nvidia) || skipped "dots nvidia"
     fi
 
-    step "Done, restart to finish"
+    echo
+    success "Done, restart to finish"
 }
 
 apply() {
@@ -99,7 +116,7 @@ apply() {
 
     step "Applying the dotfiles"
     mise bootstrap
-    echo "Done"
+    success "Done"
 }
 
 sync() {
@@ -125,7 +142,7 @@ update() {
     if [ -n "$outdated" ]; then
         mise upgrade
     else
-        echo "Everything is up to date"
+        success "Everything is up to date"
     fi
 
     if command -v fwupdmgr >/dev/null; then
@@ -167,14 +184,14 @@ cleanup() {
         sudo rm -r /var/lib/flatpak || return
     fi
 
-    echo "Fedora is clean"
+    success "Fedora is clean"
 }
 
 nvidia() {
     need_fedora
 
     if [ -z "$(lspci -n -d 10de:)" ]; then
-        echo "No NVIDIA card found, nothing to do"
+        success "No NVIDIA card found, nothing to do"
         return
     fi
 
@@ -189,7 +206,7 @@ nvidia() {
     kernel=$(rpm -q --qf '%{VERSION}-%{RELEASE}.%{ARCH}\n' kernel-core | sort -V | tail -n 1)
     sudo akmods --kernels "$kernel" || return
     version=$(modinfo -k "$kernel" -F version nvidia) || return
-    echo "NVIDIA driver $version is ready, restart to use it"
+    success "NVIDIA driver $version is ready, restart to use it"
 }
 
 command=${1:-help}
