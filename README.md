@@ -42,6 +42,26 @@ required`. That file enables Touch ID for `sudo`; it is used instead of editing
 
 ## Daily use
 
+`dots` is the front door. Run bare in a terminal, it opens an fzf menu; every
+subcommand prints the mise call it makes, so the underlying commands stay
+visible:
+
+```sh
+dots status                # only what differs from the config, plus uncommitted changes
+dots add brew:foo          # declare and install; brew:, brew-cask:, mas:, macos-app: are packages
+dots add node@24           # anything else is a mise tool
+dots add --work brew-cask:zoom    # declare in config.work.toml
+dots rm brew:foo           # remove the entry and uninstall it; bare, it opens a picker
+dots packages              # every declared package and tool, and the file declaring it
+dots tasks                 # every task, hidden ones included
+dots help shell            # print the README section whose heading mentions "shell"
+```
+
+`dots rm` uninstalls `brew:` and `brew-cask:` entries with `brew uninstall`
+itself: mise only removes packages declared absent on Linux managers, and
+`mise bootstrap packages prune` would also remove formulae installed by hand.
+Other managers are only removed from the config. The underlying commands:
+
 ```sh
 mise bootstrap --dry-run   # preview every part
 mise bootstrap             # apply every part
@@ -286,10 +306,11 @@ them, so removing the file from a Mac that already has them changes nothing.
 The `brew` manager only supports Apple Silicon.
 
 mise provides the global Node.js 24, Temurin JDK 25, and latest Python 3
-runtimes, and the latest Claude Code and Codex. Project-level `mise.toml` files
-can override these defaults. Claude Code and Codex set `auto_update = true`, so
-an interactive prompt upgrades them in the background at most once every
-`tool_update.check_duration` (24 hours).
+runtimes, and the latest Claude Code, Codex and Cursor CLI. Project-level
+`mise.toml` files can override these defaults. Claude Code and Codex set
+`auto_update = true`, so an interactive prompt upgrades them in the background at
+most once every `tool_update.check_duration` (24 hours). Cursor CLI's own updater
+rejects the arguments mise passes it, so it is upgraded by `bu` instead.
 
 ## Ghostty
 
@@ -403,6 +424,12 @@ Each tool's global instructions file, `~/.config/claude/CLAUDE.md` and
 RTK's condensed command output. All four files are linked from `home/`, so
 rerunning `rtk init -g` after an rtk upgrade edits the repository copy of
 Claude's `RTK.md`; review that diff before committing it.
+
+Personal skills live in `home/.config/claude/skills/<name>/SKILL.md` and are
+linked like any other file: `clarify` settles open decisions before larger
+work, and `debug` is a root-cause loop. They replace the superpowers,
+agent-skills, mattpocock-skills and taste-skill plugins, which stay installed
+but disabled to keep their skill listings out of every session.
 
 Codex applies RTK through the `rtk hook codex` PreToolUse hook in
 `~/.config/codex/hooks.json`, also linked from `home/`. Codex runs a hook only

@@ -16,14 +16,14 @@
     ]
   },
   "enabledPlugins": {
-    "mattpocock-skills@claude-plugins-official": true,
+    "mattpocock-skills@claude-plugins-official": false,
     "ponytail@ponytail": true,
     "codex@openai-codex": true,
-    "superpowers@claude-plugins-official": true,
+    "superpowers@claude-plugins-official": false,
     "impeccable@impeccable": true,
-    "taste-skill@taste-skill": true,
+    "taste-skill@taste-skill": false,
     "context7@claude-plugins-official": true,
-    "agent-skills@addy-agent-skills": true
+    "agent-skills@addy-agent-skills": false
   },
   "extraKnownMarketplaces": {
     "ponytail": {

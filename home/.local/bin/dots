@@ -1,0 +1,228 @@
+#!/bin/sh
+set -u
+
+config_dir=${MISE_CONFIG_DIR:-$HOME/.config/mise}
+readme=$config_dir/README.md
+self=$(basename "$0")
+
+usage() {
+    cat <<EOF
+$self: a front door to these dotfiles; each command prints the mise call it runs.
+
+  $self                     open the menu (interactive terminals only)
+  $self status              what differs from the config, and uncommitted repo changes
+  $self plan                preview what apply would change   mise bootstrap plan
+  $self apply [flags]       apply every part                  mise bootstrap
+  $self sync                pull the repo, then apply         git pull && mise bootstrap
+  $self upgrade             upgrade packages and runtimes     mise bootstrap packages upgrade && mise upgrade
+  $self check               lint and validate the repo        mise run check
+  $self packages            list (or pick from) packages and tools
+  $self add <pkg>... [--work]
+                            brew:, brew-cask:, mas:, macos-app: become packages
+                                                              mise bootstrap packages use -g
+                            anything else is a tool           mise use -g
+  $self rm [pkg]...         remove from the config and uninstall
+  $self tasks               list or pick a task, hidden ones included
+  $self help [topic]        read the README, by section
+EOF
+}
+
+run() {
+    printf '\033[2m→ %s\033[0m\n' "$*" >&2
+    "$@"
+}
+
+interactive() {
+    [ -t 0 ] && [ -t 1 ] && command -v fzf >/dev/null
+}
+
+is_package() {
+    # shortcut: only the macOS package managers are recognised; add apt: etc. if this runs on Linux.
+    case $1 in
+        brew:* | brew-cask:* | mas:* | macos-app:*) return 0 ;;
+        *) return 1 ;;
+    esac
+}
+
+status() {
+    printf 'checking every part, this takes a while…\n' >&2
+    json=$(mise bootstrap status --json) && [ -n "$json" ] || return 1
+    drift=$(printf '%s' "$json" | jq -r '
+        paths(objects | has("state") or has("action")) as $p
+        | getpath($p) as $e
+        | ($e.state // $e.action) as $s
+        | select($s | type == "string")
+        | select($s | IN("applied", "installed", "set", "none", "unchanged", "ok") | not)
+        | (if $p[0] == "packages" then "\($p[1]):\($e.package)"
+           else ($e.tool // $e.target // $e.name // $e.path // $e.id.name // $e.shell
+                 // ([$e.domain, $e.key] | map(select(.)) | join(" "))) end) as $what
+        | "\($p[0])\t\($what)\t\($s)\(if $e.reason then " (\($e.reason))" else "" end)"') || return 1
+    if [ -n "$drift" ]; then
+        printf 'differs from the config:\n'
+        printf '%s\n' "$drift" | column -t -s "$(printf '\t')" | sed 's/^/  /'
+        printf '\n%s plan to preview, %s apply to fix\n' "$self" "$self"
+    else
+        printf 'this machine matches the config\n'
+    fi
+    changes=$(git -C "$config_dir" status --short)
+    if [ -n "$changes" ]; then
+        printf '\nuncommitted in %s:\n%s\n' "$config_dir" "$changes"
+    fi
+}
+
+declared() {
+    awk '
+        /^\[/ { section = $0; next }
+        section == "[tools]" && /^[^#[:space:]]/ { sub(/[[:space:]]*=.*/, ""); print "tool\t" $0 "\t" FILENAME }
+        section == "[bootstrap.packages]" && /^"/ { split($0, k, "\""); print "package\t" k[2] "\t" FILENAME }
+    ' "$config_dir"/config*.toml | sed "s|$config_dir/||"
+}
+
+packages() {
+    if ! interactive; then
+        declared | column -t -s "$(printf '\t')"
+        return
+    fi
+    out=$(declared | column -t -s "$(printf '\t')" | fzf \
+        --print-query --expect=ctrl-n,ctrl-x \
+        --header 'ctrl-n: add what you typed · ctrl-x: remove the selection · esc: quit') || [ $? -eq 1 ] || return 0
+    query=$(printf '%s\n' "$out" | sed -n 1p)
+    key=$(printf '%s\n' "$out" | sed -n 2p)
+    name=$(printf '%s\n' "$out" | sed -n 3p | awk '{print $2}')
+    case $key in
+        ctrl-n) [ -n "$query" ] && add "$query" ;;
+        ctrl-x) [ -n "$name" ] && remove "$name" ;;
+    esac
+}
+
+add() {
+    [ $# -gt 0 ] || { usage >&2; return 2; }
+    target=-g
+    for arg; do
+        shift
+        if [ "$arg" = --work ]; then target=--path=$config_dir/config.work.toml; else set -- "$@" "$arg"; fi
+    done
+    for arg in "$@"; do
+        is_package "$arg" && { run mise bootstrap packages use "$target" "$@"; return; }
+    done
+    run mise use "$target" "$@"
+}
+
+remove() {
+    if [ $# -eq 0 ]; then
+        interactive || { usage >&2; return 2; }
+        declared | column -t -s "$(printf '\t')" | fzf --multi --header 'pick what to remove (tab selects several)' |
+            awk '{print $2}' | while read -r picked; do remove "$picked"; done
+        return
+    fi
+    for pkg in "$@"; do
+        if ! is_package "$pkg"; then
+            run mise unuse -g "$pkg" || return 1
+            continue
+        fi
+        key="\"$pkg\" = "
+        file=$(grep -lF "$key" "$config_dir"/config*.toml | head -n 1)
+        [ -n "$file" ] || { printf '%s is not declared in %s\n' "$pkg" "$config_dir" >&2; return 1; }
+        tmp=$(mktemp) || return 1
+        # Rewritten in place rather than moved, so the file keeps its mode.
+        awk -v key="$key" 'index($0, key) != 1' "$file" >"$tmp" && cat "$tmp" >"$file"
+        rm -f "$tmp"
+        printf 'removed %s from %s\n' "$pkg" "${file#"$config_dir"/}"
+        # mise only uninstalls packages declared absent on Linux managers, and
+        # prune would also remove formulae installed with plain brew.
+        case $pkg in
+            brew:*) run brew uninstall "${pkg#brew:}" ;;
+            brew-cask:*) run brew uninstall --cask "${pkg#brew-cask:}" ;;
+            *) printf 'uninstall %s by hand; mise cannot remove it\n' "${pkg#*:}" ;;
+        esac
+    done
+}
+
+tasks() {
+    if ! interactive; then
+        mise tasks ls --hidden
+        return
+    fi
+    task=$(mise tasks ls --hidden --no-header | fzf \
+        --header 'enter: run · esc: quit' \
+        --preview 'mise tasks info {1}' --preview-window down,wrap | awk '{print $1}')
+    [ -n "$task" ] && run mise run "$task"
+}
+
+headings() {
+    awk '/^```/ { fence = !fence } !fence && /^##+ / { sub(/^#+ /, ""); print }' "$readme"
+}
+
+section() {
+    awk -v want="$1" '
+        /^```/ { fence = !fence }
+        !fence && /^#+ / {
+            level = index($0, " ") - 1
+            title = substr($0, level + 2)
+            if (printing && level <= depth) exit
+            if (!printing && tolower(title) == tolower(want)) { printing = 1; depth = level }
+        }
+        printing
+    ' "$readme"
+}
+
+guide() {
+    if [ $# -gt 0 ]; then
+        match=$(headings | grep -iF -m 1 "$*")
+        [ -n "$match" ] || { printf 'no README section mentions "%s"; sections are:\n' "$*" >&2; headings | sed 's/^/  /' >&2; return 1; }
+        section "$match"
+    elif interactive; then
+        headings | fzf --header 'README sections · esc: quit' \
+            --preview "'$0' __section {}" --preview-window right,65%,wrap >/dev/null
+    else
+        usage
+        printf '\nREADME sections (%s help <topic>):\n' "$self"
+        headings | sed 's/^/  /'
+    fi
+}
+
+menu() {
+    choice=$(fzf --no-sort --header "dotfiles in $config_dir" \
+        --preview "'$0' __describe {1}" --preview-window down,3,wrap <<EOF | awk '{print $1}'
+status    what differs from the config
+packages  browse, add or remove packages and tools
+tasks     run a mise task, hidden ones included
+help      read the README by section
+plan      preview what apply would change
+apply     apply every part of the config
+sync      pull the repo, then apply
+upgrade   upgrade packages and runtimes
+check     lint and validate the repo
+EOF
+    )
+    [ -n "$choice" ] && main "$choice"
+}
+
+describe() {
+    usage | grep -E "^  $self $1( |$)" || usage | sed -n 1p
+}
+
+main() {
+    cmd=${1:-}
+    [ $# -gt 0 ] && shift
+    case $cmd in
+        "") if interactive; then menu; else usage; fi ;;
+        status) status ;;
+        plan) run mise bootstrap plan ;;
+        apply) run mise bootstrap "$@" ;;
+        sync) run git -C "$config_dir" pull --ff-only && run mise bootstrap ;;
+        upgrade) run mise bootstrap packages upgrade && run mise upgrade ;;
+        check) run mise run check ;;
+        packages | pkgs | ls) packages ;;
+        add) add "$@" ;;
+        rm | remove) remove "$@" ;;
+        tasks) tasks ;;
+        help | guide) guide "$@" ;;
+        -h | --help) usage ;;
+        __section) section "$*" ;;
+        __describe) describe "$@" ;;
+        *) printf '%s: unknown command "%s"\n\n' "$self" "$cmd" >&2; usage >&2; return 2 ;;
+    esac
+}
+
+main "$@"

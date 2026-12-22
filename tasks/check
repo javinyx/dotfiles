@@ -25,7 +25,7 @@ check_fish() {
 }
 
 check_shell() {
-    shellcheck tasks/*/* tasks/check
+    shellcheck tasks/*/* tasks/check home/.local/bin/dots
 }
 
 check_claude_plugins() {

@@ -7,6 +7,9 @@ python = "3"
 nub = "latest"
 claude = { version = "latest", auto_update = true }
 codex = { version = "latest", auto_update = true }
+cursor-agent = "latest"
+bun = "1.4.5"
+watchexec = "latest"
 
 [bootstrap.packages]
 "brew:ast-grep" = "latest"
@@ -32,6 +35,7 @@ codex = { version = "latest", auto_update = true }
 "brew-cask:claude" = "latest"
 "brew-cask:font-departure-mono-nerd-font" = "latest"
 "brew-cask:ghostty" = "latest"
+"brew-cask:grok-bot" = "latest"
 "brew-cask:hoppscotch" = "latest"
 "brew-cask:kiro-cli" = "latest"
 "brew-cask:mongodb-compass" = "latest"
@@ -46,6 +50,9 @@ codex = { version = "latest", auto_update = true }
 # its Ruby. A pinned download avoids that, and the app updates itself, so the
 # pin only decides what a fresh install starts from.
 "macos-app:tinycast" = { version = "0.11.19", url = "https://github.com/abue-ammar/tinycast/releases/download/v{{version}}/Tinycast-{{version}}.dmg", sha256 = "b8d0b19faa7971201fef8a7d79412172e6984dc03ad8121ecf952c3fe6f5c659", artifact = "Tinycast.app", os = "macos/arm64" }
+# JustHide's cask is in its own tap too, but the app does not update itself, so
+# a new release means bumping this version and checksum by hand.
+"macos-app:justhide" = { version = "1.7.1", url = "https://github.com/benjustjammin/justhide/releases/download/v{{version}}/JustHide-{{version}}.zip", sha256 = "f6b77599fc5dac37b5a850c2d9a852fddf074cb7dd4aa4e3384de87aee055415", artifact = "JustHide.app", os = "macos/arm64" }
 
 [bootstrap.user]
 login_shell = "/opt/homebrew/bin/fish"
