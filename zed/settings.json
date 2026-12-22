@@ -1,11 +1,19 @@
 {
+  "icon_theme": "Base Charmed Icons",
+  "theme": {
+    "mode": "system",
+    "light": "GitHub Light",
+    "dark": "GitHub Dark"
+  },
   "session": {
     "trust_all_worktrees": true
   },
   "base_keymap": "VSCode",
   "auto_install_extensions": {
+    "charmed-icons": true,
     "fish": true,
     "git-firefly": true,
+    "github-theme": true,
     "ssh-config": true,
     "tera": true,
     "toml": true
