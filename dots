@@ -32,6 +32,12 @@ ${bold}usage:${reset} dots ${cyan}COMMAND${reset}
   ${cyan}profile${reset}            list profiles or turn them on and off
   ${cyan}help${reset}               show this list
 
+${bold}Software, see dots install --help:${reset}
+  ${cyan}search${reset} ${dim}NAME${reset}        find command line tools and apps
+  ${cyan}try${reset} ${dim}NAME${reset}           run a tool once without keeping it
+  ${cyan}install${reset} ${dim}NAME${reset}       install something and save it in the dotfiles
+  ${cyan}remove${reset} ${dim}NAME${reset}        uninstall something and take it out of the dotfiles
+
 ${bold}Fedora only, both are part of setup:${reset}
   ${cyan}cleanup${reset}            remove Flatpak and preinstalled apps
   ${cyan}nvidia${reset}             install the NVIDIA driver
@@ -45,6 +51,22 @@ ${bold}usage:${reset} dots profile ${dim}[${reset}${cyan}COMMAND${reset}${dim}]$
   ${cyan}list${reset}         list the profiles and which are on, the default
   ${cyan}add${reset} ${dim}NAME${reset}     turn a profile on
   ${cyan}remove${reset} ${dim}NAME${reset}  turn it off and clean up its files
+EOF
+}
+
+software_usage() {
+    cat <<EOF
+${bold}usage:${reset} dots search ${dim}NAME${reset}
+       dots try ${dim}NAME [ARGUMENT...]${reset}
+       dots install ${dim}[--profile NAME] NAME...${reset}
+       dots remove ${dim}NAME...${reset}
+
+  ${cyan}dots search gimp${reset}                  shows the exact names to use below
+  ${cyan}dots try btop${reset}                     run a tool once, then delete it
+  ${cyan}dots install btop${reset}                 a command line tool, on every device
+  ${cyan}dots install dnf:gimp${reset}             an app on Fedora
+  ${cyan}dots install brew-cask:gimp${reset}       an app on macOS
+  ${cyan}dots install --profile work btop${reset}  only on devices with that profile
 EOF
 }
 
@@ -71,6 +93,10 @@ fail() {
 
 need_supported_system() {
     [ "$(uname)" = Darwin ] || [ -e /etc/fedora-release ] || fail "this only works on Fedora and macOS"
+}
+
+need_setup() {
+    [ -e "$config" ] || fail "this device isn't set up yet, use: dots setup"
 }
 
 need_fedora() {
@@ -154,7 +180,7 @@ repositories() {
 profile() {
     action=${1:-list}
     profile=${2:-}
-    [ -e "$config" ] || fail "this device isn't set up yet, use: dots setup"
+    need_setup
     active=$(active_profiles)
 
     case "$action" in
@@ -366,6 +392,210 @@ update() {
     fi
 }
 
+# Reads "name<TAB>description" lines and prints the closest names first.
+print_matches() {
+    awk -F '\t' -v query="$1" -v prefix="${2:-}" -v color="$cyan" -v reset="$reset" '
+        { name = tolower($1); rank = name == query ? 1 : index(name, query) == 1 ? 2 : 3 }
+        { matches[rank, ++count[rank]] = sprintf("  %s%-28s%s %s", color, prefix $1, reset, $2) }
+        END {
+            for (rank = 1; rank <= 3; rank++)
+                for (i = 1; i <= count[rank]; i++)
+                    if (++total <= 15) print matches[rank, i]
+            if (!total) print "  nothing found"
+            if (total > 15) print "  and " total - 15 " more"
+        }'
+}
+
+search_tools() {
+    mise search --match-type contains --no-header "$1" 2>/dev/null |
+        awk '{ name = $1; sub(/^[^ ]+ +/, ""); sub(/\.? https?:.*$/, ""); print name "\t" $0 }'
+}
+
+search_fedora() {
+    dnf -q search "$1" 2>/dev/null | awk -F '\t' '
+        /^ / && $1 !~ /\.i686$/ {
+            gsub(/^ |\.[^.]*$/, "", $1)
+            if ($1 !~ /-(devel|doc|docs)$/) print $1 "\t" $2
+        }'
+}
+
+search_mac() {
+    curl -fsSL --compressed https://formulae.brew.sh/api/cask.json | python3 -c '
+import json, sys
+for app in json.loads(sys.stdin.read() or "[]"):
+    description = app["desc"] or app["name"][0]
+    text = " ".join([app["token"], *app["name"], description]).lower()
+    if sys.argv[1] in text and not app["disabled"]:
+        print(app["token"], description, sep="\t")
+' "$1"
+}
+
+search() {
+    need_supported_system
+    [ -n "${1:-}" ] || fail "search for what? use: dots search NAME"
+    query=$(echo "$*" | tr '[:upper:]' '[:lower:]')
+
+    step "Command line tools"
+    search_tools "$query" | print_matches "$query"
+
+    if [ "$(uname)" = Darwin ]; then
+        step "Mac apps"
+        search_mac "$query" | print_matches "$query" brew-cask:
+    else
+        step "Fedora apps and packages"
+        search_fedora "$query" | print_matches "$query" dnf:
+    fi
+}
+
+without_version() {
+    case "$1" in
+        brew-cask:*) echo "$1" ;;
+        *) echo "$1" | sed 's/\(.\)@[^@/]*$/\1/' ;;
+    esac
+}
+
+needs_node() {
+    case "$1 $(mise registry "$1" 2>/dev/null)" in npm:* | *' npm:'*) ;; *) return 1 ;; esac
+}
+
+try() {
+    [ -n "${1:-}" ] || fail "try what? use: dots try NAME"
+    tool=$1
+    shift
+    case "$tool" in dnf:* | brew-cask:*) fail "only command line tools can be tried, apps need: dots install $tool" ;; esac
+    plain=$(without_version "$tool")
+    [ "$plain" != "$tool" ] || tool=$tool@latest
+
+    temporary=$(mktemp -d)
+    export MISE_DATA_DIR="$temporary/data" MISE_CACHE_DIR="$temporary/cache"
+    trap 'rm -rf "$temporary"' EXIT
+    trap 'exit 129' HUP
+    trap 'exit 143' TERM
+    # Ctrl+C reaches the tool, while this script stays to clean up after it.
+    trap : INT
+
+    step "Getting $plain" >&2
+    mise install "$tool" || fail "couldn't get $plain, find the exact name with: dots search $plain"
+    commands=$(mise bin-paths "$tool" | while read -r path; do ls "$path"; done)
+    name=${plain##*[:/]}
+    if ! echo "$commands" | grep -qxF "$name"; then
+        [ "$(echo "$commands" | wc -l)" -eq 1 ] ||
+            fail "$plain has several commands, choose one with: mise x $plain -- COMMAND"
+        name=$commands
+    fi
+
+    if needs_node "$plain" && ! command -v node >/dev/null; then
+        mise x node "$tool" -- "$name" "$@"
+    else
+        mise x "$tool" -- "$name" "$@"
+    fi
+}
+
+# Prints which of the given config files list a tool or app.
+saved_in() {
+    wanted=$1
+    shift
+    awk -v wanted="$wanted" '
+        /^\[/ { listed = $0 == "[tools]" || $0 == "[bootstrap.packages]" }
+        listed { sub(/ *=.*/, ""); gsub(/"/, ""); if ($0 == wanted) print FILENAME }
+    ' "$@"
+}
+
+active_configs() {
+    for name in $(active_profiles); do
+        echo "$config/config.$name.toml"
+    done
+    echo "$config/config.toml"
+}
+
+rewrite() {
+    file=$1
+    shift
+    content=$(awk "$@" "$file")
+    printf '%s\n' "$content" > "$file"
+}
+
+need_app_system() {
+    case "$1" in
+        dnf:*) [ -e /etc/fedora-release ] || fail "$1 is only for Fedora" ;;
+        brew-cask:*) [ "$(uname)" = Darwin ] || fail "$1 is only for macOS" ;;
+        brew:*) fail "command line tools go without a prefix, such as: ${1#brew:}" ;;
+    esac
+}
+
+# shellcheck disable=SC2046
+install() {
+    need_setup
+    target=config.toml
+    if [ "${1:-}" = --profile ]; then
+        [ -n "${2:-}" ] || fail "which profile? use: dots install --profile NAME NAME"
+        contains "$2" $(active_profiles) || fail "the $2 profile isn't on here, see: dots profile"
+        target=config.$2.toml
+        shift 2
+    fi
+    [ "$#" -gt 0 ] || fail "install what? use: dots install NAME"
+
+    for tool in "$@"; do
+        plain=$(without_version "$tool")
+        need_app_system "$tool"
+        saved=$(saved_in "$plain" $(active_configs) | head -n 1)
+        if [ -n "$saved" ]; then
+            success "$plain is already in ${saved##*/}, if it's missing here use: dots apply"
+            continue
+        fi
+
+        step "Installing $plain"
+        case "$tool" in
+            dnf:*) install_app linux ;;
+            brew-cask:*) install_app macos ;;
+            *)
+                mise use --path "$config/$target" "$tool" ||
+                    fail "couldn't install $plain, find the exact name with: dots search $plain"
+                ! needs_node "$plain" || command -v node >/dev/null ||
+                    warn "$plain needs Node.js, add it with: ${bold}dots install node${reset}"
+                ;;
+        esac
+        success "Saved in $target, commit it for your other devices"
+    done
+}
+
+install_app() {
+    mise bootstrap packages apply --yes "$tool" || fail "couldn't install $plain, find the exact name with: dots search ${plain#*:}"
+    mise bootstrap packages use --no-install --path "$config/$target" "$tool"
+    # shellcheck disable=SC2016
+    rewrite "$config/$target" -v entry="\"$plain\" = " -v os="$1" \
+        '$0 == entry "\"latest\"" { $0 = entry "{ os = \"" os "\" }" } { print }'
+}
+
+remove() {
+    need_setup
+    [ "$#" -gt 0 ] || fail "remove what? use: dots remove NAME"
+
+    for tool in "$@"; do
+        need_app_system "$tool"
+        saved=$(saved_in "$tool" "$config"/config*.toml)
+        [ -n "$saved" ] || fail "$tool isn't in the dotfiles, so nothing was removed"
+
+        step "Removing $tool"
+        case "$tool" in
+            dnf:*) sudo dnf remove "${tool#dnf:}" || fail "$tool was kept" ;;
+        esac
+        # shellcheck disable=SC2016
+        echo "$saved" | while read -r path; do
+            case "$tool" in
+                dnf:* | brew-cask:*) rewrite "$path" -v entry="\"$tool\" = " 'index($0, entry) != 1' ;;
+                *) mise unuse --no-prune --path "$path" "$tool" ;;
+            esac
+        done
+        case "$tool" in
+            dnf:*) ;;
+            brew-cask:*) mise bootstrap packages prune --manager brew-cask ;;
+            *) mise prune --yes "$tool" ;;
+        esac
+        success "Removed, commit the change for your other devices"
+    done
+}
+
 installed() {
     for package in "$@"; do
         ! rpm -q "$package" >/dev/null || echo "$package"
@@ -429,14 +659,20 @@ command=${1:-help}
 for argument in "$@"; do
     case "$argument" in
         -h | --help)
-            if [ "$command" = profile ]; then profile_usage; else usage; fi
+            case "$command" in
+                profile) profile_usage ;;
+                search | try | install | remove) software_usage ;;
+                *) usage ;;
+            esac
             exit
             ;;
     esac
+    # Everything after the name belongs to the tool being tried.
+    [ "$command" != try ] || break
 done
 
 case "$command" in
-    setup | sync | apply | update | profile | cleanup | nvidia) "$command" "$@" ;;
+    setup | sync | apply | update | profile | search | try | install | remove | cleanup | nvidia) "$command" "$@" ;;
     help | -h | --help) usage ;;
     *)
         usage >&2

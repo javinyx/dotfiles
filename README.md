@@ -29,6 +29,18 @@ dots profile remove work    # turn it off and clean up
 
 With both on, `~/Developer` is split into `Personal` and `Work`.
 
+## Software
+
+```sh
+dots search gimp         # find command line tools and apps
+dots try btop            # run a tool once without keeping it
+dots install btop        # install it and save it in the dotfiles
+dots install dnf:gimp    # an app on Fedora, brew-cask:gimp on macOS
+dots remove btop         # uninstall it and take it out of the dotfiles
+```
+
+Commit the change to get it on your other devices.
+
 ## Desktop settings
 
 GNOME preferences are in `gnome/settings.ini` and macOS ones in
