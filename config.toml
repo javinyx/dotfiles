@@ -34,6 +34,7 @@ login_shell = "fish"
 "~/.local/bin/dots" = { source = "dots", mode = "symlink" }
 "~/.claude/CLAUDE.md" = { source = "agents/AGENTS.md", mode = "symlink" }
 "~/.config/fish/config.fish" = { source = "fish/config.fish", mode = "symlink" }
+"~/.config/fish/completions/dots.fish" = { source = "fish/completions/dots.fish", mode = "symlink" }
 "~/.config/fish/functions/fish_prompt.fish" = { source = "fish/functions/fish_prompt.fish", mode = "symlink" }
 "~/.config/ghostty/config.ghostty" = { source = "ghostty/config.tera", mode = "template" }
 "~/.config/git/config" = { source = "git/config.tera", mode = "template", permissions = "0600" }
