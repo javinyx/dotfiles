@@ -27,7 +27,13 @@ dots profile add work       # turn one on
 dots profile remove work    # turn it off and clean up
 ```
 
-With both on, `~/Developer` is split into `Personal` and `Work`.
+With both `personal` and `work` on, `~/Developer` is split into `Personal` and
+`Work`.
+
+`gaming` is only for Fedora and comes on top of one of those. It loads NTSync,
+which makes Windows games in Proton faster, and starts each session in the
+Performance power mode. That uses more battery; the power mode in GNOME's quick
+settings still changes it until you log in again.
 
 ## Software
 

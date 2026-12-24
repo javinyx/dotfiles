@@ -30,7 +30,10 @@ if test -e /etc/fedora-release
     complete -c dots -n __fish_use_subcommand -a nvidia -d 'Install the NVIDIA driver'
 end
 
-for name in personal work
+set -l profiles personal work
+test -e /etc/fedora-release; and set -a profiles gaming
+
+for name in $profiles
     complete -c dots -n "__fish_seen_subcommand_from setup; and not __fish_seen_subcommand_from $name" -a $name -d Profile
 end
 complete -c dots -n '__fish_seen_subcommand_from apply' -l refresh -d 'Read 1Password again'

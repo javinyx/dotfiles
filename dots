@@ -6,9 +6,10 @@ developer=$HOME/Developer
 directory=$developer/javinyx/dotfiles
 split_directory=$developer/Personal/javinyx/dotfiles
 
-profiles='personal work'
-# ~/Developer gets a folder for each of these when more than one is on.
+# One of these is always on. ~/Developer gets a folder for each when both are.
 development_profiles='personal work'
+profiles=$development_profiles
+[ "$(uname)" = Darwin ] || profiles="$profiles gaming"
 
 export PATH="$HOME/.local/bin:/opt/homebrew/bin:$PATH"
 export MISE_QUIET=1
@@ -131,13 +132,16 @@ sorted() {
     done
 }
 
-is_split() {
-    count=0
+# Prints which of the given profiles are for development.
+development() {
     for name in "$@"; do
         # shellcheck disable=SC2086
-        ! contains "$name" $development_profiles || count=$((count + 1))
+        ! contains "$name" $development_profiles || echo "$name"
     done
-    [ "$count" -gt 1 ]
+}
+
+is_split() {
+    [ "$(development "$@" | wc -l)" -gt 1 ]
 }
 
 location() {
@@ -149,9 +153,8 @@ folder() {
 }
 
 make_folders() {
-    ! is_split "$@" || for name in "$@"; do
-        # shellcheck disable=SC2086
-        ! contains "$name" $development_profiles || mkdir -p "$developer/$(folder "$name")"
+    ! is_split "$@" || for name in $(development "$@"); do
+        mkdir -p "$developer/$(folder "$name")"
     done
 }
 
@@ -231,7 +234,7 @@ remove_profile() {
     fi
 
     next=$(for name in $active; do [ "$name" = "$profile" ] || echo "$name"; done)
-    [ -n "$next" ] || fail "$profile is the only profile on, add another one first"
+    [ -n "$(development $next)" ] || fail "$profile is the only development profile on, add another one first"
     move_dotfiles "$(location $next)"
 
     step "Removing the $profile profile"
@@ -247,7 +250,7 @@ remove_profile() {
         rmdir "$developer/Personal" "$developer/Work" 2>/dev/null || true
         if [ -n "$others" ]; then
             echo
-            warn "These now commit with your ${bold}$next${reset} name and email:"
+            warn "These now commit with your ${bold}$(development $next)${reset} name and email:"
             echo "$others" | sed 's/^/  /'
         fi
     fi
@@ -284,7 +287,7 @@ setup() {
     [ "$#" -gt 0 ] || set -- $active
     [ "$#" -gt 0 ] || set -- $(choose_profiles)
     set -- $(sorted "$@")
-    [ "$#" -gt 0 ] || fail "choose at least one profile"
+    [ -n "$(development "$@")" ] || fail "choose at least one of these profiles: $development_profiles"
 
     if [ -n "$active" ] && [ "$active" != "$*" ]; then
         fail "this device already uses $active, change that with: dots profile"

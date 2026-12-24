@@ -1,0 +1,18 @@
+[bootstrap.files."/etc/modules-load.d/ntsync.conf"]
+os = "linux"
+content = "ntsync\n"
+owner = "root"
+group = "root"
+mode = "0644"
+
+[bootstrap.hooks.final]
+description = "Load NTSync"
+run = "test -e /dev/ntsync || sudo modprobe ntsync"
+
+[bootstrap.linux.systemd.units.performance]
+description = "Performance power mode"
+type = "oneshot"
+remain_after_exit = true
+exec_start = "busctl set-property org.freedesktop.UPower.PowerProfiles /org/freedesktop/UPower/PowerProfiles org.freedesktop.UPower.PowerProfiles ActiveProfile s performance"
+exec_stop = "busctl set-property org.freedesktop.UPower.PowerProfiles /org/freedesktop/UPower/PowerProfiles org.freedesktop.UPower.PowerProfiles ActiveProfile s balanced"
+wanted_by = ["default.target"]
