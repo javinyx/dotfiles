@@ -385,6 +385,11 @@ update() {
         success "Everything is up to date"
     fi
 
+    if command -v claude-desktop-rpm >/dev/null; then
+        step "Updating Claude"
+        claude-desktop-rpm update --auto || warn "Claude wasn't updated, the other updates continue"
+    fi
+
     if command -v fwupdmgr >/dev/null; then
         step "Checking firmware"
         # fwupdmgr reports "nothing to update" as a failure.
