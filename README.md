@@ -35,6 +35,31 @@ which makes Windows games in Proton faster, and starts each session in the
 Performance power mode. That uses more battery; the power mode in GNOME's quick
 settings still changes it until you log in again.
 
+## Where things are
+
+The name of a config file says who gets what is in it. A device uses
+`config.toml`, the file for its system and one for each profile that is on.
+
+| File                   | Who gets it                        |
+| ---------------------- | ---------------------------------- |
+| `config.toml`          | every device                       |
+| `config.linux.toml`    | every Fedora device                |
+| `config.macos.toml`    | every Mac                          |
+| `config.personal.toml` | devices with the personal profile  |
+| `config.work.toml`     | devices with the work profile      |
+| `config.gaming.toml`   | Fedora devices with gaming on      |
+
+A few things are decided elsewhere:
+
+- Apps and fonts for one profile are in its file, with `os` for the system.
+- `git/config.tera` and `1password/agent.toml.tera` depend on which profiles
+  are on together.
+- `git/config.tera` and `ssh/config.tera` have a 1Password path for each system.
+- `lib/fedora.sh` lists the preinstalled apps to remove and installs the NVIDIA
+  driver.
+
+With both `personal` and `work` on, Ghostty uses the look from `work`.
+
 ## Software
 
 ```sh
