@@ -41,6 +41,12 @@
 [merge]
     conflictStyle = zdiff3
 
+[rebase]
+    autoStash = true
+
+[help]
+    autocorrect = prompt
+
 [rerere]
     enabled = true
 
@@ -52,6 +58,7 @@
 
 [commit]
     gpgSign = true
+    verbose = true
 
 [tag]
     gpgSign = true
