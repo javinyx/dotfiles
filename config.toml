@@ -11,7 +11,6 @@ login_shell = "fish"
 [dotfiles]
 "~/.local/bin/dots" = { source = "dots", mode = "symlink" }
 "~/.claude/CLAUDE.md" = { source = "agents/AGENTS.md", mode = "symlink" }
-"~/.config/ghostty/config.ghostty" = { source = "ghostty/config.tera", mode = "template" }
 "~/.config/git/config" = { source = "git/config.tera", mode = "template", permissions = "0600" }
 "~/.config/git/ignore" = { source = "git/ignore", mode = "symlink" }
 "~/.ssh/config" = { source = "ssh/config.tera", mode = "template", permissions = "0600" }
