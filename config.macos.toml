@@ -6,6 +6,9 @@ post-defaults = [
   "/System/Library/PrivateFrameworks/SystemAdministration.framework/Resources/activateSettings -u",
 ]
 
+[dotfiles]
+"~/.hushlogin" = { content = "" }
+
 [bootstrap.settings.macos.keyboard]
 key_repeat = 2
 initial_key_repeat = 15
