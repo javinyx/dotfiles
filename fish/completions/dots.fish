@@ -1,4 +1,5 @@
 function __dots_profiles --argument-names state
+    test -n "$state"; or set state '\S+'
     dots profile | string match -rg "^\s+(\S+)\s+$state\$"
 end
 
@@ -30,10 +31,7 @@ if test -e /etc/fedora-release
     complete -c dots -n __fish_use_subcommand -a nvidia -d 'Install the NVIDIA driver'
 end
 
-set -l profiles personal work
-test -e /etc/fedora-release; and set -a profiles gaming
-
-for name in $profiles
+for name in (__dots_profiles)
     complete -c dots -n "__fish_seen_subcommand_from setup; and not __fish_seen_subcommand_from $name" -a $name -d Profile
 end
 complete -c dots -n '__fish_seen_subcommand_from apply' -l refresh -d 'Read 1Password again'
