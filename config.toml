@@ -5,28 +5,6 @@ fd = "latest"
 ripgrep = "latest"
 zoxide = "latest"
 
-[bootstrap.dnf.repos]
-ghostty = { copr = "scottames/ghostty" }
-
-[bootstrap.packages]
-"dnf:fish" = { os = "linux" }
-"dnf:ghostty" = { os = "linux" }
-"dnf:1password" = { os = "linux" }
-"dnf:1password-cli" = { os = "linux" }
-"brew:fish" = { os = "macos" }
-"brew-cask:ghostty" = { os = "macos" }
-"brew-cask:zed" = { os = "macos" }
-"brew-cask:1password" = { os = "macos" }
-"brew-cask:1password-cli" = { os = "macos" }
-
-[bootstrap.files."/etc/yum.repos.d/1password.repo"]
-os = "linux"
-phase = "pre-packages"
-source = "1password/1password.repo"
-owner = "root"
-group = "root"
-mode = "0644"
-
 [bootstrap.user]
 login_shell = "fish"
 

@@ -2,6 +2,22 @@
 departure-mono = "github:ryanoasis/nerd-fonts"
 space-mono = "github:ryanoasis/nerd-fonts"
 
+[bootstrap.dnf.repos]
+ghostty = { copr = "scottames/ghostty" }
+
+[bootstrap.packages]
+"dnf:fish" = "latest"
+"dnf:ghostty" = "latest"
+"dnf:1password" = "latest"
+"dnf:1password-cli" = "latest"
+
+[bootstrap.files."/etc/yum.repos.d/1password.repo"]
+phase = "pre-packages"
+source = "1password/1password.repo"
+owner = "root"
+group = "root"
+mode = "0644"
+
 [bootstrap.hooks.final]
 description = "Install Zed and load GNOME settings"
 run = [

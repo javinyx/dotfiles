@@ -196,7 +196,20 @@ active_configs() {
     for name in $(active_profiles); do
         echo "$config/config.$name.toml"
     done
+    if [ "$(uname)" = Darwin ]; then echo "$config/config.macos.toml"; else echo "$config/config.linux.toml"; fi
     echo "$config/config.toml"
+}
+
+config_for() {
+    if [ -n "$only_profile" ]; then
+        echo "config.$only_profile.toml"
+        return
+    fi
+    case "$1" in
+        dnf:*) echo config.linux.toml ;;
+        brew-cask:*) echo config.macos.toml ;;
+        *) echo config.toml ;;
+    esac
 }
 
 rewrite() {
@@ -216,11 +229,11 @@ need_app_system() {
 
 # shellcheck disable=SC2046
 install() {
-    target=config.toml
+    only_profile=''
     if [ "${1:-}" = --profile ]; then
         [ -n "${2:-}" ] || fail "which profile? use: dots install --profile NAME NAME"
         contains "$2" $(active_profiles) || fail "the $2 profile isn't on here, see: dots profile"
-        target=config.$2.toml
+        only_profile=$2
         shift 2
     fi
     [ "$#" -gt 0 ] || fail "install what? use: dots install NAME"
@@ -234,6 +247,7 @@ install() {
             continue
         fi
 
+        target=$(config_for "$tool")
         step "Installing $plain"
         case "$tool" in
             dnf:*) install_app linux ;;
@@ -252,6 +266,7 @@ install() {
 install_app() {
     mise bootstrap packages apply --yes "$tool" || fail "couldn't install $plain, find the exact name with: dots search ${plain#*:}"
     mise bootstrap packages use --no-install --path "$config/$target" "$tool"
+    [ -n "$only_profile" ] || return 0
     # shellcheck disable=SC2016
     rewrite "$config/$target" -v entry="\"$plain\" = " -v os="$1" \
         '$0 == entry "\"latest\"" { $0 = entry "{ os = \"" os "\" }" } { print }'

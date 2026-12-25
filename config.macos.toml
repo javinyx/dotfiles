@@ -1,3 +1,10 @@
+[bootstrap.packages]
+"brew:fish" = "latest"
+"brew-cask:ghostty" = "latest"
+"brew-cask:zed" = "latest"
+"brew-cask:1password" = "latest"
+"brew-cask:1password-cli" = "latest"
+
 [bootstrap.hooks]
 post-defaults = [
   'mkdir -p "$HOME/Pictures/Screenshots"',
