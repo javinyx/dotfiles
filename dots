@@ -388,6 +388,16 @@ update() {
         success "Everything is up to date"
     fi
 
+    step "Checking tools for security problems"
+    if problems=$(mise -C "$HOME" audit); then
+        success "No known problems"
+    elif [ -n "$problems" ]; then
+        echo "$problems"
+        warn "These versions have known problems, update again once a fixed one is out"
+    else
+        warn "Couldn't check, the other updates continue"
+    fi
+
     if command -v claude-desktop-rpm >/dev/null; then
         step "Updating Claude"
         claude-desktop-rpm update --auto || warn "Claude wasn't updated, the other updates continue"
