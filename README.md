@@ -55,4 +55,4 @@ those files instead of the Settings app for anything they list.
 
 ## Agent skills
 
-Add a skill as `skills/<profile>/<name>/SKILL.md`, then run `dots apply`.
+Add a skill as `agents/skills/<profile>/<name>/SKILL.md`, then run `dots apply`.
