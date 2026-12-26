@@ -6,6 +6,16 @@ departure-mono = { version = "latest", asset_pattern = "DepartureMono.tar.xz", o
 
 [bootstrap.packages]
 "brew-cask:font-departure-mono-nerd-font" = { os = "macos" }
+"brew-cask:spotify" = { os = "macos" }
+"dnf:spotify-client" = { os = "linux" }
+
+[bootstrap.files."/etc/yum.repos.d/fedora-spotify.repo"]
+os = "linux"
+phase = "pre-packages"
+source = "spotify.repo"
+owner = "root"
+group = "root"
+mode = "0644"
 
 [dotfiles]
 "~/.config/ghostty/config.ghostty" = { source = "ghostty", mode = "copy" }
