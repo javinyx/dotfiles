@@ -17,6 +17,11 @@ owner = "root"
 group = "root"
 mode = "0644"
 
+[bootstrap.files."~/.local/bin/spotify"]
+os = "linux"
+source = "spotify"
+mode = "0755"
+
 [dotfiles]
 "~/.config/ghostty/config.ghostty" = { source = "ghostty", mode = "copy" }
 "~/.config/git/personal" = { source = "git/identity.tera", mode = "template", permissions = "0600" }

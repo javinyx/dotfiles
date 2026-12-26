@@ -1,0 +1,3 @@
+#!/bin/sh
+# Spotify picks X11 by default, where it drops to 3 frames a second with NVIDIA.
+exec /usr/bin/spotify --ozone-platform=wayland "$@"
