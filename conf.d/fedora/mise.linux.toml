@@ -1,3 +1,7 @@
+[vars]
+ssh_agent_socket = "~/.1password/agent.sock"
+ssh_sign_program = "/opt/1Password/op-ssh-sign"
+
 [tool_alias]
 departure-mono = "github:ryanoasis/nerd-fonts"
 space-mono = "github:ryanoasis/nerd-fonts"
@@ -13,7 +17,7 @@ ghostty = { copr = "scottames/ghostty" }
 
 [bootstrap.files."/etc/yum.repos.d/1password.repo"]
 phase = "pre-packages"
-source = "1password/1password.repo"
+source = "1password.repo"
 owner = "root"
 group = "root"
 mode = "0644"
@@ -22,8 +26,8 @@ mode = "0644"
 description = "Install Zed and load GNOME settings"
 run = [
   'test -x ~/.local/bin/zed || curl -fsSL https://zed.dev/install.sh | sh',
-  '! command -v gnome-shell >/dev/null || dconf load / < ~/.config/mise/gnome/settings.ini',
+  '! command -v gnome-shell >/dev/null || dconf load / < ~/.config/mise/conf.d/fedora/gnome.ini',
 ]
 
 [dotfiles]
-"~/.config/fontconfig/conf.d/10-mise.conf" = { source = "fontconfig/mise.conf", mode = "symlink" }
+"~/.config/fontconfig/conf.d/10-mise.conf" = { source = "fontconfig.conf", mode = "symlink" }

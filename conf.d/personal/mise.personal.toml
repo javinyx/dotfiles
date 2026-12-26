@@ -8,11 +8,11 @@ departure-mono = { version = "latest", asset_pattern = "DepartureMono.tar.xz", o
 "brew-cask:font-departure-mono-nerd-font" = { os = "macos" }
 
 [dotfiles]
-"~/.config/ghostty/config.ghostty" = { source = "ghostty/personal", mode = "copy" }
-"~/.config/git/personal" = { source = "git/personal.tera", mode = "template", permissions = "0600" }
+"~/.config/ghostty/config.ghostty" = { source = "ghostty", mode = "copy" }
+"~/.config/git/personal" = { source = "git/identity.tera", mode = "template", permissions = "0600" }
 
 [dotfile_groups.personal-skills]
-root = "~/.config/mise/agents/skills/personal"
+root = "~/.config/mise/conf.d/personal/skills"
 target = "~/.claude/skills"
 mode = "symlink-each"
 exclude = [".gitkeep"]

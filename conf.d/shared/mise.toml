@@ -9,8 +9,8 @@ zoxide = "latest"
 login_shell = "fish"
 
 [dotfiles]
-"~/.local/bin/dots" = { source = "dots", mode = "symlink" }
-"~/.claude/CLAUDE.md" = { source = "agents/AGENTS.md", mode = "symlink" }
+"~/.local/bin/dots" = { source = "~/.config/mise/dots", mode = "symlink" }
+"~/.claude/CLAUDE.md" = { source = "AGENTS.md", mode = "symlink" }
 "~/.config/git/config" = { source = "git/config.tera", mode = "template", permissions = "0600" }
 "~/.config/git/ignore" = { source = "git/ignore", mode = "symlink" }
 "~/.ssh/config" = { source = "ssh/config.tera", mode = "template", permissions = "0600" }
@@ -18,7 +18,6 @@ login_shell = "fish"
 "~/.config/zed/settings.json" = { source = "zed/settings.json", mode = "symlink" }
 
 [dotfile_groups.fish]
-root = "~/.config/mise/fish"
+root = "~/.config/mise/conf.d/shared/fish"
 target = "~/.config/fish"
 mode = "symlink-each"
-exclude = ["conf.d/folder_colors.fish"]

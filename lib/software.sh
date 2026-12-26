@@ -98,7 +98,7 @@ for artifact in json.loads(sys.stdin.read() or "{}").get("artifacts", []):
 }
 
 managed_paths() {
-    sed -n -e 's/^"~\(\/[^"]*\)" = .*/\1/p' -e 's/^target = "~\(\/[^"]*\)"$/\1/p' "$config"/config*.toml 2>/dev/null
+    sed -n -e 's/^"~\(\/[^"]*\)" = .*/\1/p' -e 's/^target = "~\(\/[^"]*\)"$/\1/p' "$config"/conf.d/*/mise*.toml 2>/dev/null
     printf '%s\n' /.config/mise /.local/share/mise /.local/state/mise /.cache/mise
 }
 
@@ -194,21 +194,21 @@ saved_in() {
 
 active_configs() {
     for name in $(active_profiles); do
-        echo "$config/config.$name.toml"
+        echo "$config/conf.d/$name/mise.$name.toml"
     done
-    if [ "$(uname)" = Darwin ]; then echo "$config/config.macos.toml"; else echo "$config/config.linux.toml"; fi
-    echo "$config/config.toml"
+    if [ "$(uname)" = Darwin ]; then echo "$config/conf.d/macos/mise.macos.toml"; else echo "$config/conf.d/fedora/mise.linux.toml"; fi
+    echo "$config/conf.d/shared/mise.toml"
 }
 
 config_for() {
     if [ -n "$only_profile" ]; then
-        echo "config.$only_profile.toml"
+        echo "conf.d/$only_profile/mise.$only_profile.toml"
         return
     fi
     case "$1" in
-        dnf:*) echo config.linux.toml ;;
-        brew-cask:*) echo config.macos.toml ;;
-        *) echo config.toml ;;
+        dnf:*) echo conf.d/fedora/mise.linux.toml ;;
+        brew-cask:*) echo conf.d/macos/mise.macos.toml ;;
+        *) echo conf.d/shared/mise.toml ;;
     esac
 }
 
@@ -243,7 +243,7 @@ install() {
         need_app_system "$tool"
         saved=$(saved_in "$plain" $(active_configs) | head -n 1)
         if [ -n "$saved" ]; then
-            success "$plain is already in ${saved##*/}, if it's missing here use: dots apply"
+            success "$plain is already in ${saved#"$config"/}, if it's missing here use: dots apply"
             continue
         fi
 
@@ -277,7 +277,7 @@ remove() {
 
     for tool in "$@"; do
         need_app_system "$tool"
-        saved=$(saved_in "$tool" "$config"/config*.toml)
+        saved=$(saved_in "$tool" "$config"/conf.d/*/mise*.toml)
         [ -n "$saved" ] || fail "$tool isn't in the dotfiles, so nothing was removed"
 
         step "Removing $tool"

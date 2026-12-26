@@ -103,7 +103,7 @@ need_setup() {
 load() {
     need_setup
     # shellcheck source=/dev/null
-    . "$config/lib/$1.sh"
+    . "$config/$1"
 }
 
 contains() {
@@ -337,7 +337,7 @@ setup() {
     mise bootstrap --yes
 
     if [ -e /etc/fedora-release ]; then
-        load fedora
+        load conf.d/fedora/fedora.sh
 
         step "Removing apps you don't use"
         (cleanup) || skipped "dots cleanup"
@@ -435,11 +435,11 @@ done
 case "$command" in
     setup | sync | apply | update | profile) "$command" "$@" ;;
     search | try | install | remove)
-        load software
+        load lib/software.sh
         "$command" "$@"
         ;;
     cleanup | nvidia)
-        load fedora
+        load conf.d/fedora/fedora.sh
         "$command" "$@"
         ;;
     help | -h | --help) usage ;;

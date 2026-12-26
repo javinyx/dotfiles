@@ -37,26 +37,30 @@ settings still changes it until you log in again.
 
 ## Where things are
 
-The name of a config file says who gets what is in it. A device uses
-`config.toml`, the file for its system and one for each profile that is on.
+Each profile and each system has its own folder in `conf.d`, with its settings
+and files together. A device uses `shared`, the folder for its system and one
+for each profile that is on.
 
-| File                   | Who gets it                        |
-| ---------------------- | ---------------------------------- |
-| `config.toml`          | every device                       |
-| `config.linux.toml`    | every Fedora device                |
-| `config.macos.toml`    | every Mac                          |
-| `config.personal.toml` | devices with the personal profile  |
-| `config.work.toml`     | devices with the work profile      |
-| `config.gaming.toml`   | Fedora devices with gaming on      |
+| Folder            | Who gets it                       |
+| ----------------- | --------------------------------- |
+| `conf.d/shared`   | every device                      |
+| `conf.d/fedora`   | every Fedora device               |
+| `conf.d/macos`    | every Mac                         |
+| `conf.d/personal` | devices with the personal profile |
+| `conf.d/work`     | devices with the work profile     |
+| `conf.d/gaming`   | Fedora devices with gaming on     |
+
+The `mise.<name>.toml` in a folder lists its apps, tools and settings, and where
+its files go. mise only reads it when `<name>` is on, so the Fedora one has to be
+called `mise.linux.toml`.
 
 A few things are decided elsewhere:
 
-- Apps and fonts for one profile are in its file, with `os` for the system.
-- `git/config.tera` and `1password/agent.toml.tera` depend on which profiles
-  are on together.
-- `git/config.tera` and `ssh/config.tera` have a 1Password path for each system.
-- `lib/fedora.sh` lists the preinstalled apps to remove and installs the NVIDIA
-  driver.
+- Apps and fonts for one profile are in its folder, with `os` for the system.
+- `git/config.tera` and `1password/agent.toml.tera` are in `shared` because they
+  depend on which profiles are on together.
+- `conf.d/fedora/fedora.sh` lists the preinstalled apps to remove and installs
+  the NVIDIA driver.
 
 With both `personal` and `work` on, Ghostty uses the look from `work`.
 
@@ -74,10 +78,10 @@ Commit the change to get it on your other devices.
 
 ## Desktop settings
 
-GNOME preferences are in `gnome/settings.ini` and macOS ones in
-`config.macos.toml`. `dots apply` applies them again each time, so change
-those files instead of the Settings app for anything they list.
+GNOME preferences are in `conf.d/fedora/gnome.ini` and macOS ones in
+`conf.d/macos/mise.macos.toml`. `dots apply` applies them again each time, so
+change those files instead of the Settings app for anything they list.
 
 ## Agent skills
 
-Add a skill as `agents/skills/<profile>/<name>/SKILL.md`, then run `dots apply`.
+Add a skill as `conf.d/<profile>/skills/<name>/SKILL.md`, then run `dots apply`.

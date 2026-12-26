@@ -1,0 +1,2 @@
+Host *
+    IdentityAgent "{{ vars.ssh_agent_socket }}"

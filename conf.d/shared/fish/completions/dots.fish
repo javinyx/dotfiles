@@ -9,7 +9,7 @@ function __dots_saved
     awk '
         /^\[/ { listed = $0 == "[tools]" || $0 == "[bootstrap.packages]"; next }
         listed && / = / { sub(/ *=.*/, ""); gsub(/"/, ""); print }
-    ' ~/.config/mise/config*.toml | string match -rv $other_system
+    ' ~/.config/mise/conf.d/*/mise*.toml | string match -rv $other_system
 end
 
 complete -c dots -f

@@ -1,3 +1,7 @@
+[vars]
+ssh_agent_socket = "~/Library/Group Containers/2BUA8C4S2C.com.1password/t/agent.sock"
+ssh_sign_program = "/Applications/1Password.app/Contents/MacOS/op-ssh-sign"
+
 [bootstrap.packages]
 "brew:fish" = "latest"
 "brew-cask:ghostty" = "latest"
